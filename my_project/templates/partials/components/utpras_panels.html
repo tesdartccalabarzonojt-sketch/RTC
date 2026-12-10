@@ -14,24 +14,35 @@
         <article class="utpras-summary-card" aria-label="Program summary">
             <div class="utpras-summary-card__stats">
                 {% for stat in active_view.stats %}
-                    <div class="utpras-summary-stat">
-                        <span class="utpras-summary-stat__label">{{ stat.label }}</span>
+                    <div class="utpras-summary-stat utpras-summary-stat--{{ stat.key|default:'stat' }}">
+                        <div class="utpras-summary-stat__top">
+                            <span class="utpras-summary-stat__label">{{ stat.label }}</span>
+                            <span class="utpras-summary-stat__icon" aria-hidden="true">
+                                <i class="fas {% if stat.key == 'total' %}fa-layer-group{% elif stat.key == 'wtr' or stat.key == 'mcc' %}fa-circle-check{% elif stat.key == 'ntr' or stat.key == 'rpl' %}fa-file-circle-check{% else %}fa-chart-simple{% endif %}"></i>
+                            </span>
+                        </div>
                         <strong class="utpras-summary-stat__value">{{ stat.value }}</strong>
+                        <span class="utpras-summary-stat__hint">
+                            {% if stat.key == 'total' %}Overall records{% elif stat.key == 'wtr' %}With training regulation{% elif stat.key == 'ntr' %}No training regulation{% elif stat.key == 'mcc' %}MCC records{% elif stat.key == 'rpl' %}RPL records{% else %}Summary{% endif %}
+                        </span>
                     </div>
                 {% endfor %}
             </div>
             <div class="utpras-summary-card__chart">
+                <div class="utpras-summary-card__chart-head">
+                    <div>
+                        <p class="utpras-summary-card__chart-eyebrow">Status breakdown</p>
+                        <h3 class="utpras-summary-card__chart-title">{% if active_tab == 'mcc-rpl' %}MCC / RPL distribution{% else %}Program status distribution{% endif %}</h3>
+                    </div>
+                    <span class="utpras-summary-card__chart-total">{{ active_view.program_chart.total }} total</span>
+                </div>
                 {% if active_view.program_chart.items %}
                     <div class="program-bars" aria-label="Status distribution bar graph">
-                        <div class="program-bars__head">
-                            <span>{% if active_tab == 'mcc-rpl' %}MCC / RPL distribution{% else %}Program status distribution{% endif %}</span>
-                            <span>{{ active_view.program_chart.total }} total</span>
-                        </div>
                         {% for item in active_view.program_chart.items %}
                             <div class="program-bar">
                                 <div class="program-bar__meta">
-                                    <span class="program-bar__label">{{ item.label }}</span>
-                                    <span class="program-bar__value">{{ item.count_display }} ({{ item.percent_display }}%)</span>
+                                    <span class="program-bar__label"><span class="program-bar__dot" style="background: {{ item.color }};"></span>{{ item.label }}</span>
+                                    <span class="program-bar__value">{{ item.count_display }} <small>({{ item.percent_display }}%)</small></span>
                                 </div>
                                 <div class="program-bar__track" aria-hidden="true">
                                     <span class="program-bar__fill" style="width: {{ item.width }}%; background: {{ item.color }};"></span>
@@ -45,7 +56,7 @@
             </div>
         </article>
 
-        <div class="utpras-grid utpras-grid--mirror">
+        <div class="utpras-grid">
             <div class="utpras-grid__main">
                 <h3 class="audit-column__title">{{ active_view.dataset.title }}</h3>
                 <article class="audit-card utpras-programs-card">
@@ -75,16 +86,19 @@
 
                             <div class="utpras-programs-card__status">
                                 <div class="utpras-block-head utpras-block-head--compact">
-                                    <h4 class="utpras-block-head__title">{% if active_tab == 'mcc-rpl' %}MCC / RPL distribution{% else %}Program status distribution{% endif %}</h4>
-                                    <span class="utpras-block-head__meta">{% if active_view.program_chart.total %}{{ active_view.program_chart.total }} total{% endif %}</span>
+                                    <div>
+                                        <p class="utpras-summary-card__chart-eyebrow">Status breakdown</p>
+                                        <h4 class="utpras-block-head__title">{% if active_tab == 'mcc-rpl' %}MCC / RPL distribution{% else %}Program status distribution{% endif %}</h4>
+                                    </div>
+                                    <span class="utpras-summary-card__chart-total">{% if active_view.program_chart.total %}{{ active_view.program_chart.total }} total{% else %}0 total{% endif %}</span>
                                 </div>
                                 {% if active_view.program_chart.items %}
-                                    <div class="program-bars" aria-label="Status distribution bar graph">
+                                    <div class="program-bars program-bars--compact" aria-label="Status distribution bar graph">
                                         {% for item in active_view.program_chart.items %}
                                             <div class="program-bar">
                                                 <div class="program-bar__meta">
-                                                    <span class="program-bar__label">{{ item.label }}</span>
-                                                    <span class="program-bar__value">{{ item.count_display }} ({{ item.percent_display }}%)</span>
+                                                    <span class="program-bar__label"><span class="program-bar__dot" style="background: {{ item.color }};"></span>{{ item.label }}</span>
+                                                    <span class="program-bar__value">{{ item.count_display }} <small>({{ item.percent_display }}%)</small></span>
                                                 </div>
                                                 <div class="program-bar__track" aria-hidden="true">
                                                     <span class="program-bar__fill" style="width: {{ item.width }}%; background: {{ item.color }};"></span>
@@ -149,7 +163,7 @@
                     </article>
 
                     <h3 class="audit-column__title">{{ active_view.sectors.title }}</h3>
-                    <article class="audit-card">
+                    <article class="audit-card utpras-sectors-card">
                         {% if active_view.sectors.can_edit or active_view.sectors.can_preview %}
                             <div class="audit-card__table-wrap">
                                 <div class="audit-card__table-head">
@@ -158,8 +172,8 @@
                                         <a class="edit-strip__btn" href="{{ active_view.sectors.edit_url }}">Edit <i class="fas fa-pen" aria-hidden="true"></i></a>
                                     {% endif %}
                                 </div>
-                                <div class="audit-card__table-scroll">
-                                    <table class="audit-table">
+                                <div class="audit-card__table-scroll utpras-sectors-card__scroll">
+                                    <table class="audit-table utpras-sectors-table">
                                         <thead><tr>{% for column in active_view.sectors.columns %}<th scope="col" title="{{ column.help }}">{{ column.label }}</th>{% endfor %}</tr></thead>
                                         <tbody>
                                             {% for row in active_view.sectors.table_rows %}
@@ -170,6 +184,9 @@
                                         </tbody>
                                     </table>
                                 </div>
+                                {% if active_view.sectors.total_rows > 3 %}
+                                    <p class="audit-card__note">Showing 3 sectors at a time. Scroll to see more.</p>
+                                {% endif %}
                             </div>
                         {% else %}
                             <div class="audit-card__panel">

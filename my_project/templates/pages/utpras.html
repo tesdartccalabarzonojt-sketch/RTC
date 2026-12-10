@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}UTPRAS | TESDA Regional Training Center - Calabarzon{% endblock %}
+
+{% block body_class %}page-compliance-audit page-utpras{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/pages/utpras/main.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% include "partials/layout/backdrop.html" %}
+
+    <div class="compliance-audit-shell">
+        {% include "partials/components/utpras_header.html" %}
+
+        <main class="compliance-audit-main" id="utpras-main">
+            {% include "partials/components/utpras_intro.html" %}
+            {% include "partials/components/utpras_panels.html" %}
+        </main>
+
+        {% include "partials/components/page_footer.html" %}
+    </div>
+
+    {% include "partials/components/utpras_dock.html" %}
+    {% include "partials/components/access_dialog.html" %}
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{% static 'js/pages/compliance_audit/main.js' %}"></script>
+{% endblock %}

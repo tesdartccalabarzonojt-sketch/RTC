@@ -1,0 +1,109 @@
+/* ===== TRANSITION OVERLAY ===== */
+.transition-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(6, 13, 55, 0.92);
+    backdrop-filter: blur(10px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+}
+
+.transition-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+.transition-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    padding: 40px 48px;
+    border-radius: 24px;
+    border: 1px solid var(--line);
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: 0 30px 80px rgba(3, 8, 30, 0.45);
+}
+
+.loader {
+    position: relative;
+    width: 72px;
+    height: 72px;
+}
+
+.loader-ring {
+    position: absolute;
+    border: 3px solid transparent;
+    border-radius: 50%;
+}
+
+.loader-ring:nth-child(1) {
+    width: 72px;
+    height: 72px;
+    border-top-color: var(--royal-500);
+    animation: spin 1.2s linear infinite;
+}
+
+.loader-ring:nth-child(2) {
+    top: 9px;
+    left: 9px;
+    width: 54px;
+    height: 54px;
+    border-right-color: var(--royal-400);
+    animation: spin 1s linear infinite reverse;
+}
+
+.loader-ring:nth-child(3) {
+    top: 18px;
+    left: 18px;
+    width: 36px;
+    height: 36px;
+    border-bottom-color: var(--royal-300);
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.loader-text {
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    animation: pulse 1.4s ease-in-out infinite;
+}
+
+.loader-bar {
+    width: 190px;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--paper-soft);
+    overflow: hidden;
+}
+
+.loader-bar span {
+    display: block;
+    width: 40%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--royal-500), var(--royal-300), var(--royal-600));
+    animation: loaderSweep 1.2s ease-in-out infinite;
+}
+
+@keyframes loaderSweep {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(350%); }
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+}

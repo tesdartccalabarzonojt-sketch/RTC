@@ -1,0 +1,20 @@
+<header class="site-header">
+    <a class="brand" href="{% url 'startup' %}" aria-label="TESDA Regional Training Center Calabarzon">
+        {% include "partials/components/brand_logo.html" %}
+        <span class="brand-copy">
+            <span class="brand-kicker">TESDA</span>
+            <span class="brand-name">Regional Training Center</span>
+            <span class="brand-region">Calabarzon</span>
+        </span>
+    </a>
+
+    <div class="header-meta">
+        <span class="status-pill">
+            <span class="status-dot" aria-hidden="true"></span>
+            Calabarzon
+        </span>
+        <span class="header-est">Est. 1980</span>
+        {% include "partials/components/account_login.html" %}
+        {% include "partials/components/account_menu.html" %}
+    </div>
+</header>

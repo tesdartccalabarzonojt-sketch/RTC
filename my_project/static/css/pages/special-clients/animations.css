@@ -1,0 +1,23 @@
+/* ===== ENTRANCE ===== */
+.special-clients-header {
+    animation: riseIn 0.7s ease backwards;
+}
+
+.special-clients-intro {
+    animation: riseIn 0.8s ease 0.08s backwards;
+}
+
+.client-panel {
+    animation: riseIn 0.6s ease 0.22s backwards;
+}
+
+.dataset-stack {
+    animation: riseIn 0.6s ease 0.3s backwards;
+}
+
+@keyframes riseIn {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+}

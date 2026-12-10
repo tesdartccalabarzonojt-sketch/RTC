@@ -1,0 +1,42 @@
+<aside class="action-card" aria-labelledby="action-card-title">
+    <div class="action-card__header">
+        <span class="action-card__eyebrow">RTC Portal</span>
+        <h2 class="action-card__title" id="action-card-title">Choose how to continue</h2>
+        <p class="action-card__text">Open the dashboard or learn more about the center.</p>
+    </div>
+
+    <div class="button-stack">
+        <button
+            class="action-btn action-btn--primary"
+            type="button"
+            data-action="start"
+            data-label="START"
+            data-target="{% url 'home' %}"
+        >
+            <span class="action-btn__icon"><i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+            <span class="action-btn__body">
+                <span class="action-btn__title">START</span>
+                <span class="action-btn__hint">Open the dashboard</span>
+            </span>
+        </button>
+
+        <button
+            class="action-btn action-btn--secondary"
+            type="button"
+            data-action="learn-more"
+            data-label="LEARN MORE"
+            data-target="{% url 'learn_more' %}"
+        >
+            <span class="action-btn__icon"><i class="fas fa-circle-info" aria-hidden="true"></i></span>
+            <span class="action-btn__body">
+                <span class="action-btn__title">LEARN MORE</span>
+                <span class="action-btn__hint">About RTC Calabarzon</span>
+            </span>
+        </button>
+    </div>
+
+    <p class="action-card__footer">
+        <i class="fas fa-shield-halved" aria-hidden="true"></i>
+        Secure access to RTC services
+    </p>
+</aside>

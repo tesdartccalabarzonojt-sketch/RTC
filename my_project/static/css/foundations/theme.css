@@ -1,0 +1,42 @@
+/* ===== THEME TOKENS =====
+   Palette: royal blue 60% + white 40%.
+   Royal blue owns the canvas, header, dock, footer, and primary actions.
+   White owns cards, dialogs, and reading surfaces.
+*/
+:root {
+    --royal-950: #070f33;
+    --royal-900: #0a1450;
+    --royal-800: #0f1e6b;
+    --royal-700: #142a8a;
+    --royal-600: #1d3ab4;
+    --royal-500: #4169e1;
+    --royal-400: #5f82ee;
+    --royal-300: #8fa6f6;
+    --royal-200: #bccbff;
+    --royal-100: #e2e8ff;
+
+    --white: #ffffff;
+    --paper: #f7f9ff;
+    --paper-soft: #eef3ff;
+
+    --ink: #0b1b52;
+    --ink-strong: #060f36;
+    --ink-soft: #3d4d7d;
+    --ink-muted: #5a6a99;
+
+    --line: #d9e1ff;
+    --line-strong: #bccbff;
+
+    --shadow-card: 0 18px 42px rgba(5, 14, 50, 0.18);
+    --shadow-card-hover: 0 26px 56px rgba(5, 14, 50, 0.26);
+    --shadow-blue: 0 14px 30px rgba(23, 48, 156, 0.32);
+    --shadow-blue-strong: 0 20px 44px rgba(23, 48, 156, 0.44);
+
+    --danger: #b42334;
+    --danger-soft: #fdecef;
+    --success: #1b7a45;
+    --success-soft: #e7f6ec;
+
+    --card-radius: 22px;
+    --inner-radius: 16px;
+}

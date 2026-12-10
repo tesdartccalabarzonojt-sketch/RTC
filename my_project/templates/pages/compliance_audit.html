@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Compliance Audit | TESDA Regional Training Center - Calabarzon{% endblock %}
+
+{% block body_class %}page-compliance-audit{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/pages/compliance-audit/main.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% include "partials/layout/backdrop.html" %}
+
+    <div class="compliance-audit-shell">
+        {% include "partials/components/compliance_audit_header.html" %}
+
+        <main class="compliance-audit-main" id="compliance-audit-main">
+            {% include "partials/components/compliance_audit_intro.html" %}
+            {% include "partials/components/compliance_audit_panels.html" %}
+        </main>
+
+        {% include "partials/components/page_footer.html" %}
+    </div>
+
+    {% include "partials/components/compliance_audit_dock.html" %}
+    {% include "partials/components/access_dialog.html" %}
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{% static 'js/pages/compliance_audit/main.js' %}"></script>
+{% endblock %}

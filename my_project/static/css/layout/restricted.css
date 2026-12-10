@@ -1,0 +1,203 @@
+/* ===== GENERAL PREVIEW STATE ===== */
+.preview-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-top: auto;
+    padding: 14px 16px;
+    border-radius: var(--inner-radius);
+    border: 1px solid var(--royal-300);
+    background: var(--royal-100);
+    color: var(--ink);
+}
+
+.preview-strip__icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    border: 1px solid var(--royal-300);
+    background: var(--white);
+    color: var(--royal-700);
+    font-size: 0.9rem;
+}
+
+.preview-strip__copy {
+    display: flex;
+    flex: 1 1 190px;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.preview-strip__copy strong {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--royal-800);
+}
+
+.preview-strip__copy span {
+    font-size: 0.76rem;
+    line-height: 1.4;
+    color: var(--ink-soft);
+}
+
+.preview-strip__btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border-radius: 10px;
+    border: 1px solid var(--royal-500);
+    background: var(--white);
+    color: var(--royal-700);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition:
+        background 0.25s ease,
+        border-color 0.25s ease,
+        color 0.25s ease;
+}
+
+.preview-strip__btn:hover {
+    background: var(--royal-500);
+    border-color: var(--royal-500);
+    color: var(--white);
+}
+
+.preview-strip__btn:focus-visible {
+    outline: 2px solid var(--royal-700);
+    outline-offset: 3px;
+}
+
+.preview-strip__btn i {
+    font-size: 0.66rem;
+}
+
+/* ===== RESTRICTED DATASET STATE ===== */
+.restricted {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-top: auto;
+    padding: 16px 18px;
+    border-radius: var(--inner-radius);
+    border: 1px dashed var(--line-strong);
+    background: var(--paper-soft);
+    color: var(--ink);
+}
+
+.restricted__icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--white);
+    color: var(--royal-600);
+    font-size: 0.9rem;
+    flex-shrink: 0;
+}
+
+.restricted__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1 1 190px;
+    min-width: 0;
+}
+
+.restricted__copy strong {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--ink-strong);
+}
+
+.restricted__copy span {
+    font-size: 0.76rem;
+    line-height: 1.4;
+    color: var(--ink-soft);
+}
+
+.restricted__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border-radius: 10px;
+    border: 1px solid var(--royal-500);
+    background: var(--royal-500);
+    color: var(--white);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+        background 0.25s ease,
+        border-color 0.25s ease,
+        color 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.restricted__btn:hover {
+    background: var(--royal-600);
+    border-color: var(--royal-600);
+    color: var(--white);
+    box-shadow: var(--shadow-blue);
+}
+
+.restricted__btn:focus-visible {
+    outline: 2px solid var(--royal-700);
+    outline-offset: 3px;
+}
+
+.restricted__btn i {
+    font-size: 0.66rem;
+}
+
+.restricted__btn--ghost {
+    align-self: flex-start;
+    margin-top: auto;
+    background: var(--white);
+    border-color: var(--line-strong);
+    color: var(--royal-700);
+}
+
+.restricted__btn--ghost:hover {
+    background: var(--royal-100);
+    border-color: var(--royal-300);
+    color: var(--royal-800);
+    box-shadow: none;
+}
+
+@media (max-width: 720px) {
+    .restricted,
+    .preview-strip {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .restricted__btn,
+    .preview-strip__btn {
+        justify-content: center;
+        width: 100%;
+    }
+
+    .restricted__btn--ghost {
+        align-self: stretch;
+    }
+}

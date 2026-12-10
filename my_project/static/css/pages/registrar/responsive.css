@@ -1,0 +1,41 @@
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1024px) {
+    .registrar-shell {
+        width: calc(100% - 48px);
+    }
+
+    .panel-grid {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            'programs'
+            'feature'
+            'metric';
+    }
+}
+
+@media (max-width: 720px) {
+    .registrar-shell {
+        width: calc(100% - 32px);
+        padding-bottom: 142px;
+    }
+
+    .registrar-main {
+        gap: 24px;
+        padding-top: 24px;
+    }
+
+    .panel {
+        gap: 16px;
+        padding: 20px 18px;
+    }
+
+    .program-tiles {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 400px) {
+    .intro-badge {
+        display: none;
+    }
+}

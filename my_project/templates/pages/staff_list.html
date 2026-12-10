@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Staff accounts | TESDA Regional Training Center - Calabarzon{% endblock %}
+
+{% block body_class %}page-account{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/pages/account/main.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% include "partials/layout/backdrop.html" %}
+    {% url 'home' as home_url %}
+
+    <div class="account-shell">
+        {% include "partials/components/simple_header.html" with section_label="Staff accounts" section_icon="fa-user-gear" back_url=home_url back_label="Back to dashboard" %}
+
+        <main class="account-main">
+            <header class="account-page__head">
+                <div>
+                    <span class="auth-eyebrow">Administration</span>
+                    <h1 class="account-page__title">Staff accounts</h1>
+                    <p class="account-page__lead">
+                        Staff accounts can edit only the offices assigned here.
+                        Administrators can edit every office.
+                    </p>
+                </div>
+                <a class="auth-submit auth-submit--inline" href="{% url 'staff_create' %}">
+                    <i class="fas fa-user-plus" aria-hidden="true"></i>
+                    Add staff account
+                </a>
+            </header>
+
+            <section class="account-table-wrap" aria-label="Staff account list">
+                <table class="account-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Account</th>
+                            <th scope="col">Offices</th>
+                            <th scope="col">Created</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for profile in staff %}
+                            <tr>
+                                <td>
+                                    <span class="account-identity">
+                                        <span class="account-avatar account-avatar--sm" aria-hidden="true">{{ profile.user.username|slice:":2"|upper }}</span>
+                                        <span>
+                                            <strong>{{ profile.user.get_full_name|default:profile.user.username }}</strong>
+                                            <span class="account-handle">{{ profile.user.username }}</span>
+                                        </span>
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="office-tags">
+                                        {% for office in profile.offices.all %}
+                                            <span class="office-tag">{{ office.name }}</span>
+                                        {% empty %}
+                                            <span class="office-tag office-tag--muted">No office assigned</span>
+                                        {% endfor %}
+                                    </span>
+                                </td>
+                                <td class="account-muted">{{ profile.created_at|date:"M j, Y" }}</td>
+                                <td>
+                                    {% if profile.user.is_active %}
+                                        <span class="status-badge">Active</span>
+                                    {% else %}
+                                        <span class="status-badge status-badge--off">Inactive</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td class="account-empty" colspan="4">
+                                    No staff accounts yet. Add one to grant office-level edit access.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+        </main>
+
+        {% include "partials/components/page_footer.html" %}
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{% static 'js/pages/account/main.js' %}"></script>
+{% endblock %}

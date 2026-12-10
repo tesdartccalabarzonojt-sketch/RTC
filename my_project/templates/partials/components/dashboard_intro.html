@@ -1,0 +1,24 @@
+{% load static %}
+<section class="section-intro dashboard-intro" aria-labelledby="dashboard-title">
+    <div class="dashboard-intro__content">
+        <p class="intro-eyebrow">RTC Portal &middot; Calabarzon</p>
+        <div class="intro-heading">
+            <h1 class="intro-title" id="dashboard-title">Dashboard</h1>
+            <span class="intro-badge"><i class="fas fa-table-cells" aria-hidden="true"></i>{{ module_count }} modules</span>
+        </div>
+        <p class="intro-text">
+            Select a module to continue. Use the arrow keys to move and Enter to open.
+        </p>
+        <div class="dashboard-intro__meta" aria-label="Dashboard summary">
+            <span class="dashboard-meta-pill"><i class="fas fa-circle-check" aria-hidden="true"></i>{{ available_count }} available</span>
+            <span class="dashboard-meta-pill dashboard-meta-pill--muted"><i class="fas fa-clock" aria-hidden="true"></i>{{ coming_soon_count }} coming soon</span>
+        </div>
+    </div>
+    <div class="dashboard-intro__aside" aria-hidden="true">
+        <div class="dashboard-intro__mark">
+            <img src="{% static 'images/rtc-logo.jpg' %}" alt="" class="dashboard-intro__logo">
+        </div>
+        <p class="dashboard-intro__aside-label">TESDA RTC</p>
+        <p class="dashboard-intro__aside-text">Service modules in one workspace</p>
+    </div>
+</section>

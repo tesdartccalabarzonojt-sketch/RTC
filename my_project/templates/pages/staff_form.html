@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Add staff account | TESDA Regional Training Center - Calabarzon{% endblock %}
+
+{% block body_class %}page-account{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/pages/account/main.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% include "partials/layout/backdrop.html" %}
+    {% url 'staff_list' as staff_url %}
+
+    <div class="account-shell">
+        {% include "partials/components/simple_header.html" with section_label="New staff" section_icon="fa-user-plus" back_url=staff_url back_label="Back to staff accounts" %}
+
+        <main class="account-main">
+            <section class="auth-card auth-card--wide" aria-labelledby="staff-title">
+                <span class="auth-eyebrow">Administration</span>
+                <h1 class="auth-title" id="staff-title">Add a staff account</h1>
+                <p class="auth-lead">
+                    The account can log in immediately and edit only the offices you
+                    select. It cannot create other accounts or edit unassigned offices.
+                </p>
+
+                <form class="auth-form" method="post" action="{% url 'staff_create' %}">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="auth-alert" role="alert">{{ form.non_field_errors }}</div>
+                    {% endif %}
+
+                    {% for field in form %}
+                        {% if field.name == 'offices' %}
+                            <fieldset class="office-fieldset">
+                                <legend>{{ field.label }}</legend>
+                                <div class="office-grid">
+                                    {% for checkbox in field %}
+                                        <label class="office-option">
+                                            {{ checkbox.tag }}
+                                            <span>{{ checkbox.choice_label }}</span>
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                                {{ field.errors }}
+                            </fieldset>
+                        {% else %}
+                            <div class="auth-field">
+                                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                                {{ field.errors }}
+                                {% if field.help_text %}
+                                    <span class="field-help">{{ field.help_text|safe }}</span>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+
+                    <div class="form-actions">
+                        <a class="auth-back" href="{% url 'staff_list' %}">
+                            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                            Cancel
+                        </a>
+                        <button class="auth-submit" type="submit">
+                            Create staff account
+                            <i class="fas fa-user-plus" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </form>
+            </section>
+        </main>
+
+        {% include "partials/components/page_footer.html" %}
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{% static 'js/pages/account/main.js' %}"></script>
+{% endblock %}

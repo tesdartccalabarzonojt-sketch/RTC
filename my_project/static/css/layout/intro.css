@@ -1,0 +1,139 @@
+/* ===== SECTION INTRO ===== */
+.section-intro {
+    max-width: 720px;
+}
+
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.58);
+}
+
+.breadcrumb a {
+    color: rgba(255, 255, 255, 0.82);
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.breadcrumb a:hover {
+    color: var(--white);
+}
+
+.breadcrumb a:focus-visible {
+    outline: 2px solid var(--white);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+.breadcrumb i {
+    font-size: 0.55rem;
+    opacity: 0.6;
+}
+
+.intro-eyebrow {
+    margin-bottom: 14px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--royal-200);
+}
+
+.intro-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.intro-title {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 12px;
+    font-size: clamp(2.2rem, 4.4vw, 3.4rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--white);
+}
+
+.intro-title::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 66px;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--white), var(--royal-300));
+}
+
+.intro-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.82);
+    white-space: nowrap;
+}
+
+.intro-badge i {
+    font-size: 0.7rem;
+    color: var(--royal-200);
+}
+
+.intro-badge--full {
+    border-color: rgba(255, 255, 255, 0.42);
+    background: rgba(255, 255, 255, 0.16);
+    color: var(--white);
+}
+
+.intro-badge--full i {
+    color: var(--white);
+}
+
+.intro-text {
+    margin-top: 16px;
+    max-width: 56ch;
+    font-size: clamp(0.95rem, 1vw, 1.05rem);
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+/* ===== SPLIT INTRO (intro + access summary) ===== */
+.intro-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+    align-items: end;
+    gap: clamp(24px, 3vw, 40px);
+}
+
+.intro-split--solo {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 1024px) {
+    .intro-split {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+}
+
+@media (max-width: 720px) {
+    .intro-split {
+        gap: 20px;
+    }
+}

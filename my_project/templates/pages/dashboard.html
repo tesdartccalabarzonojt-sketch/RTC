@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dashboard | TESDA Regional Training Center - Calabarzon{% endblock %}
+
+{% block body_class %}page-dashboard{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/pages/dashboard/main.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% include "partials/layout/backdrop.html" %}
+
+    <div class="dashboard-shell">
+        {% include "partials/components/header.html" %}
+
+        <main class="dashboard-main">
+            {% include "partials/components/dashboard_intro.html" %}
+            {% include "partials/components/menu.html" %}
+        </main>
+
+        {% include "partials/components/dashboard_footer.html" %}
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{% static 'js/pages/dashboard/main.js' %}"></script>
+{% endblock %}

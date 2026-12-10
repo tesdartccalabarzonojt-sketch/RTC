@@ -1,0 +1,23 @@
+<dialog
+    class="access-dialog"
+    data-access-dialog
+    aria-labelledby="access-dialog-title"
+    aria-describedby="access-dialog-message"
+>
+    <div class="access-dialog__panel">
+        <button class="access-dialog__close" type="button" data-dialog-close aria-label="Close dialog">
+            <i class="fas fa-xmark" aria-hidden="true"></i>
+        </button>
+
+        <span class="access-dialog__icon">
+            <i class="fas fa-lock" aria-hidden="true"></i>
+        </span>
+
+        <h2 class="access-dialog__title" id="access-dialog-title" data-dialog-title>Access restricted</h2>
+        <p class="access-dialog__text" id="access-dialog-message" data-dialog-message></p>
+
+        <div class="access-dialog__actions">
+            <button class="dialog-btn dialog-btn--primary" type="button" data-dialog-close>Close</button>
+        </div>
+    </div>
+</dialog>

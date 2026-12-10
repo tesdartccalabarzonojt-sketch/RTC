@@ -1,0 +1,25 @@
+<div class="page-dock">
+    <nav class="dock-group" aria-label="Compliance Audit navigation">
+        <a class="dock-item" href="{% url 'home' %}">
+            <span class="dock-icon"><i class="fas fa-house" aria-hidden="true"></i></span>
+            <span class="dock-label">Home</span>
+        </a>
+        <a class="dock-item" href="{% url 'home' %}">
+            <span class="dock-icon"><i class="fas fa-compass" aria-hidden="true"></i></span>
+            <span class="dock-label">Explore</span>
+        </a>
+    </nav>
+
+    <nav class="dock-group" aria-label="Compliance Audit datasets">
+        {% for tab in compliance_audit.tabs %}
+            <a
+                class="dock-item{% if tab.key == active_tab %} is-active{% endif %}"
+                href="{% url tab.url_name %}"
+                {% if tab.key == active_tab %}aria-current="page"{% endif %}
+            >
+                <span class="dock-icon"><i class="fas {{ tab.icon }}" aria-hidden="true"></i></span>
+                <span class="dock-label">{{ tab.label }}</span>
+            </a>
+        {% endfor %}
+    </nav>
+</div>

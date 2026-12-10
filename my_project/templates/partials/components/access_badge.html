@@ -1,0 +1,21 @@
+{% if account.is_admin %}
+    <span class="intro-badge intro-badge--full" title="Administrator: every office is editable">
+        <i class="fas fa-pen-to-square" aria-hidden="true"></i>
+        Full access
+    </span>
+{% elif account.authenticated and account.editable_offices %}
+    <span class="intro-badge intro-badge--office" title="Editable offices: {{ account.offices|join:", " }}">
+        <i class="fas fa-key" aria-hidden="true"></i>
+        Office access
+    </span>
+{% elif account.authenticated %}
+    <span class="intro-badge intro-badge--preview" title="No office has been assigned to this account">
+        <i class="fas fa-lock" aria-hidden="true"></i>
+        No office access
+    </span>
+{% else %}
+    <span class="intro-badge intro-badge--preview" title="Sign in to edit the offices assigned to your account">
+        <i class="fas fa-lock" aria-hidden="true"></i>
+        Preview mode
+    </span>
+{% endif %}

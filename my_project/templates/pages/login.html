@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Log in | TESDA Regional Training Center - Calabarzon{% endblock %}
+
+{% block body_class %}page-account{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/pages/account/main.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% include "partials/layout/backdrop.html" %}
+
+    <div class="account-shell">
+        {% include "partials/components/simple_header.html" with section_label="Account" section_icon="fa-right-to-bracket" %}
+
+        <main class="account-main">
+            <section class="auth-card" aria-labelledby="login-title">
+                <span class="auth-eyebrow">Sign in</span>
+                <h1 class="auth-title" id="login-title">Log in to the workspace</h1>
+                <p class="auth-lead">
+                    Administrators can edit every office and create staff accounts.
+                    Staff accounts can edit only the offices assigned to them.
+                </p>
+
+                <form class="auth-form" method="post" action="{% url 'login' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next }}">
+
+                    {% if form.non_field_errors %}
+                        <div class="auth-alert" role="alert">{{ form.non_field_errors }}</div>
+                    {% endif %}
+
+                    <div class="auth-field">
+                        <label for="{{ form.username.id_for_label }}">Username</label>
+                        {{ form.username }}
+                        {{ form.username.errors }}
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="{{ form.password.id_for_label }}">Password</label>
+                        {{ form.password }}
+                        {{ form.password.errors }}
+                    </div>
+
+                    <button class="auth-submit" type="submit">
+                        Log in
+                        <i class="fas fa-right-to-bracket" aria-hidden="true"></i>
+                    </button>
+                </form>
+
+                <p class="auth-note">
+                    <i class="fas fa-circle-info" aria-hidden="true"></i>
+                    Staff accounts are created by an RTC administrator.
+                </p>
+
+                <a class="auth-back" href="{% url 'startup' %}">
+                    <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                    Back to start
+                </a>
+            </section>
+        </main>
+
+        {% include "partials/components/page_footer.html" %}
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{% static 'js/pages/account/main.js' %}"></script>
+{% endblock %}

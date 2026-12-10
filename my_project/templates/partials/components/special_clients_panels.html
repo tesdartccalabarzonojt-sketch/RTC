@@ -1,0 +1,151 @@
+<section class="special-clients-grid" aria-label="Special client records">
+    <article class="client-panel">
+        <header class="client-panel__header">
+            <div class="client-panel__heading">
+                <span class="client-panel__eyebrow">Client groups</span>
+                <h2 class="client-panel__title" id="special-clients-list-title">List of Special Clients</h2>
+            </div>
+            <div class="client-panel__actions">
+                <span class="client-panel__count">{{ special_clients.clients|length }} groups</span>
+                {% if special_clients.client_group.can_edit %}
+                    <a class="edit-strip__btn client-panel__edit" href="{{ special_clients.client_group.edit_url }}">
+                        Edit list
+                        <i class="fas fa-pen" aria-hidden="true"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="client-grid" aria-labelledby="special-clients-list-title">
+            {% for client in special_clients.clients %}
+                {% if client.can_edit %}
+                    <a class="client-item client-item--editable" href="{{ client.edit_url }}">
+                        <span class="client-item__icon">
+                            <i class="fas {{ client.icon }}" aria-hidden="true"></i>
+                        </span>
+                        <span class="client-item__label">{{ client.label }}</span>
+                        <span class="client-item__meta">
+                            <span class="client-item__edit" aria-label="Edit special client list">
+                                <i class="fas fa-pen" aria-hidden="true"></i>
+                            </span>
+                        </span>
+                    </a>
+                {% else %}
+                    <button
+                        class="client-item"
+                        type="button"
+                        data-dataset-title="{{ client.label }}"
+                        data-dataset-message="{{ client.detail }}"
+                    >
+                        <span class="client-item__icon">
+                            <i class="fas {{ client.icon }}" aria-hidden="true"></i>
+                        </span>
+                        <span class="client-item__label">{{ client.label }}</span>
+                        <i class="fas fa-chevron-right client-item__arrow" aria-hidden="true"></i>
+                    </button>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </article>
+
+    <div class="dataset-stack">
+        <article class="dataset-card dataset-card--primary">
+            <header class="dataset-card__header">
+                <span class="dataset-card__icon">
+                    <i class="fas {{ special_clients.datasets.icon }}" aria-hidden="true"></i>
+                </span>
+                <div class="dataset-card__heading">
+                    <span class="dataset-card__eyebrow">{{ special_clients.datasets.meta }}</span>
+                    <h2 class="dataset-card__title">{{ special_clients.datasets.title }}</h2>
+                </div>
+            </header>
+
+            <div class="dataset-card__value-row">
+                <span class="dataset-card__value">{{ special_clients.datasets.value }}</span>
+                <span class="dataset-card__value-note">beneficiaries</span>
+            </div>
+
+            {% if special_clients.datasets.is_computed %}
+                <div class="edit-strip">
+                    <span class="edit-strip__copy">
+                        <i class="fas fa-calculator" aria-hidden="true"></i>
+                        Overall total computed from Enrolled and Graduates.
+                    </span>
+                </div>
+            {% else %}
+                <div class="restricted">
+                    <span class="restricted__icon">
+                        <i class="fas fa-lock" aria-hidden="true"></i>
+                    </span>
+                    <div class="restricted__copy">
+                        <strong>No dataset access</strong>
+                        <span>Insufficient permissions to the underlying data set.</span>
+                    </div>
+                    <button
+                        class="restricted__btn"
+                        type="button"
+                        data-dataset-title="{{ special_clients.datasets.title }}"
+                        data-dataset-message="{{ special_clients.datasets.detail }}"
+                    >
+                        See details
+                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </button>
+                </div>
+            {% endif %}
+        </article>
+
+        <article class="stat-card stat-card--merged">
+            <header class="dataset-card__header">
+                <span class="dataset-card__icon">
+                    <i class="fas {{ special_clients.totals.icon }}" aria-hidden="true"></i>
+                </span>
+                <div class="dataset-card__heading">
+                    <span class="dataset-card__eyebrow">{{ special_clients.totals.meta }}</span>
+                    <h2 class="dataset-card__title">{{ special_clients.totals.title }}</h2>
+                </div>
+            </header>
+
+            <div class="totals-grid">
+                {% for field in special_clients.totals.fields %}
+                    <div class="totals-item">
+                        <span class="stat-card__eyebrow">{{ field.meta }}</span>
+                        <span class="stat-card__value">{{ field.value }}</span>
+                        <span class="totals-item__label">{{ field.label }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+
+            {% if special_clients.totals.can_edit %}
+                <div class="edit-strip">
+                    <span class="edit-strip__copy">
+                        <i class="fas fa-pen-to-square" aria-hidden="true"></i>
+                        {% if special_clients.totals.note %}{{ special_clients.totals.note }}{% else %}You can edit this dataset.{% endif %}
+                    </span>
+                    <a class="edit-strip__btn" href="{{ special_clients.totals.edit_url }}">
+                        Edit
+                        <i class="fas fa-pen" aria-hidden="true"></i>
+                    </a>
+                </div>
+            {% else %}
+                <div class="restricted">
+                    <span class="restricted__icon">
+                        <i class="fas fa-lock" aria-hidden="true"></i>
+                    </span>
+                    <div class="restricted__copy">
+                        <strong>No dataset access</strong>
+                        <span>Insufficient permissions to the underlying data set.</span>
+                    </div>
+                    <button
+                        class="restricted__btn"
+                        type="button"
+                        data-dataset-title="{{ special_clients.totals.title }}"
+                        data-dataset-message="{{ special_clients.totals.detail }}"
+                    >
+                        See details
+                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </button>
+                </div>
+            {% endif %}
+        </article>
+    </div>
+</section>

@@ -1,0 +1,24 @@
+<div class="intro-split{% if account.authenticated %} intro-split--solo{% endif %}">
+    <section class="section-intro special-clients-intro" aria-labelledby="special-clients-title">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'home' %}">Dashboard</a>
+            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+            <a href="{% url 'registrar' %}">Programs</a>
+            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+            <span aria-current="page">Special Clients</span>
+        </nav>
+
+        <p class="intro-eyebrow">{{ special_clients.eyebrow }}</p>
+
+        <div class="intro-heading">
+            <h1 class="intro-title" id="special-clients-title">{{ special_clients.title }}</h1>
+            {% include "partials/components/access_badge.html" %}
+        </div>
+
+        <p class="intro-text">{{ special_clients.lead }}</p>
+    </section>
+
+    {% if not account.authenticated %}
+        {% include "partials/components/access_summary.html" with access=special_clients.access %}
+    {% endif %}
+</div>

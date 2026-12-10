@@ -1,0 +1,39 @@
+/* ===== NOTIFICATION ===== */
+.notification {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 1001;
+    max-width: min(360px, calc(100vw - 32px));
+    padding: 16px 22px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--royal-500);
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: 0 18px 44px rgba(3, 8, 30, 0.4);
+    transform: translateX(120%);
+    transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.notification.show {
+    transform: translateX(0);
+}
+
+.notification-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.92rem;
+    line-height: 1.4;
+}
+
+.notification-content i {
+    font-size: 1.15rem;
+    color: var(--royal-600);
+}
+
+.notification-content strong {
+    font-weight: 800;
+    color: var(--ink-strong);
+}

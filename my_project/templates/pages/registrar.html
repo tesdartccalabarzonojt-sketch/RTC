@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Programs | TESDA Regional Training Center - Calabarzon{% endblock %}
+
+{% block body_class %}page-registrar{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/pages/registrar/main.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% include "partials/layout/backdrop.html" %}
+
+    <div class="registrar-shell">
+        {% include "partials/components/registrar_header.html" %}
+
+        <main class="registrar-main" id="registrar-main">
+            {% include "partials/components/registrar_intro.html" %}
+            {% include "partials/components/registrar_panels.html" %}
+        </main>
+
+        {% include "partials/components/page_footer.html" %}
+    </div>
+
+    {% include "partials/components/registrar_dock.html" %}
+    {% include "partials/components/access_dialog.html" %}
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{% static 'js/pages/registrar/main.js' %}"></script>
+{% endblock %}

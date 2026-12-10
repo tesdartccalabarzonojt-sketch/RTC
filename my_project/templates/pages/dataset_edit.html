@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Edit {{ dataset.label }} | TESDA Regional Training Center - Calabarzon{% endblock %}
+
+{% block body_class %}page-account{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/pages/account/main.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% include "partials/layout/backdrop.html" %}
+
+    <div class="account-shell">
+        {% include "partials/components/simple_header.html" with section_label=office.name section_icon="fa-file-excel" back_url=back_url back_label="Back to workspace" %}
+
+        <main class="account-main">
+            <section class="auth-card auth-card--wide auth-card--editor" aria-labelledby="edit-title">
+                <span class="auth-eyebrow">{{ office.name }}</span>
+                <h1 class="auth-title" id="edit-title">{{ dataset.label }}</h1>
+                <p class="auth-lead">Use an Excel workbook to update this dataset. Download, edit in Excel, then upload the saved file.</p>
+
+                <div class="editor-panel">
+                    <div class="editor-panel__head">
+                        <div>
+                            <p class="editor-panel__label">Current workbook</p>
+                            <h2 class="editor-panel__title">
+                                {% if entry.workbook %}
+                                    {{ entry.workbook_name|default:"Uploaded workbook" }}
+                                {% else %}
+                                    No workbook uploaded yet
+                                {% endif %}
+                            </h2>
+                            <p class="editor-panel__meta">
+                                {% if dataset.columns %}
+                                    {{ entry.rows|length }} saved row{{ entry.rows|length|pluralize }}
+                                {% elif dataset.fields %}
+                                    {{ entry.rows|length }} saved value{{ entry.rows|length|pluralize }}
+                                {% else %}
+                                    Current value: <strong>{{ entry.value|default:"?" }}</strong>
+                                {% endif %}
+                                {% if entry.updated_by %}
+                                    <span class="editor-panel__dot" aria-hidden="true"></span>
+                                    Updated {{ entry.updated_at|date:"M j, Y" }}
+                                {% endif %}
+                            </p>
+                        </div>
+                        <a class="workbook-download" href="{{ workbook_url }}">
+                            <i class="fas fa-download" aria-hidden="true"></i>
+                            {% if entry.workbook %}Download workbook{% else %}Download template{% endif %}
+                        </a>
+                    </div>
+
+                    {% if dataset.columns %}
+                        <div class="editor-columns" aria-label="Expected columns">
+                            <span class="editor-columns__label">Expected columns</span>
+                            <div class="editor-columns__list">
+                                {% for column in dataset.columns %}
+                                    <span class="workbook-column" title="{{ column.help }}">{{ column.label }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% elif dataset.fields %}
+                        <div class="editor-columns" aria-label="Expected labels">
+                            <span class="editor-columns__label">Expected labels</span>
+                            <div class="editor-columns__list">
+                                {% for field in dataset.fields %}
+                                    <span class="workbook-column" title="{{ field.help }}">{{ field.label }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <form class="auth-form editor-form" method="post" action="" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next }}">
+
+                    <div class="editor-form__head">
+                        <h2 class="editor-form__title">Upload updated workbook</h2>
+                        <p class="editor-form__text">Choose the saved <code>.xlsx</code> file. This will replace the current workbook data.</p>
+                    </div>
+
+                    {% if form.non_field_errors %}
+                        <div class="auth-alert" role="alert">{{ form.non_field_errors }}</div>
+                    {% endif %}
+
+                    <div class="auth-field">
+                        <label for="{{ form.workbook.id_for_label }}">{{ form.workbook.label }}</label>
+                        {{ form.workbook }}
+                        <span class="auth-help">Accepted format: <code>.xlsx</code> (max 10 MB).</span>
+                        {{ form.workbook.errors }}
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="{{ form.note.id_for_label }}">{{ form.note.label }} <span class="field-optional">(optional)</span></label>
+                        {{ form.note }}
+                        {{ form.note.errors }}
+                    </div>
+
+                    <div class="form-actions">
+                        <a class="auth-back" href="{{ back_url }}">
+                            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                            Cancel
+                        </a>
+                        <button class="auth-submit" type="submit">
+                            Upload workbook
+                            <i class="fas fa-upload" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </form>
+
+                {% if entry.workbook or entry.rows or entry.value or entry.note %}
+                    <details class="editor-more">
+                        <summary class="editor-more__summary">
+                            <span class="editor-more__summary-copy">
+                                <i class="fas fa-gear" aria-hidden="true"></i>
+                                <span>More options</span>
+                            </span>
+                            <i class="fas fa-chevron-down editor-more__chevron" aria-hidden="true"></i>
+                        </summary>
+                        <div class="editor-more__body">
+                            {% if entry.workbook and workbook_sheets %}
+                                <div class="editor-action">
+                                    <div class="editor-action__copy">
+                                        <h3 class="editor-action__title">Remove a worksheet</h3>
+                                        <p class="editor-action__text">Delete one tab from the uploaded workbook. The remaining workbook will be saved and re-read.</p>
+                                    </div>
+                                    <form method="post" action="" class="workbook-sheet-remove-form" onsubmit="return confirm('Remove the selected worksheet from this workbook?');">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ next }}">
+                                        <input type="hidden" name="action" value="remove_sheet">
+                                        <label class="workbook-sheet-select">
+                                            <span>Worksheet</span>
+                                            <select name="sheet_name" {% if workbook_sheets|length <= 1 %}disabled{% endif %}>
+                                                {% for sheet in workbook_sheets %}
+                                                    <option value="{{ sheet }}">{{ sheet }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </label>
+                                        <button class="workbook-remove-btn workbook-remove-btn--secondary" type="submit" {% if workbook_sheets|length <= 1 %}disabled{% endif %}>
+                                            Remove worksheet
+                                        </button>
+                                    </form>
+                                    {% if workbook_sheets|length <= 1 %}
+                                        <p class="workbook-danger__hint">Only one worksheet exists. Use ?Remove workbook? if you need to clear it.</p>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+
+                            <div class="editor-action editor-action--danger">
+                                <div class="editor-action__copy">
+                                    <h3 class="editor-action__title">Remove workbook</h3>
+                                    <p class="editor-action__text">Deletes the uploaded file and clears saved data for this dataset.</p>
+                                </div>
+                                <form method="post" action="" onsubmit="return confirm('Remove this workbook and clear the saved dataset data?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ next }}">
+                                    <input type="hidden" name="action" value="remove_workbook">
+                                    <button class="workbook-remove-btn" type="submit">
+                                        <i class="fas fa-trash" aria-hidden="true"></i>
+                                        Remove workbook
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </details>
+                {% endif %}
+
+                <p class="auth-note">
+                    <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
+                    {% if entry.updated_by %}
+                        Last updated by {{ entry.updated_by.get_full_name|default:entry.updated_by.username }} on {{ entry.updated_at|date:"M j, Y H:i" }}.
+                    {% else %}
+                        This dataset has not been updated yet.
+                    {% endif %}
+                </p>
+            </section>
+        </main>
+
+        {% include "partials/components/page_footer.html" %}
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{% static 'js/pages/account/main.js' %}"></script>
+{% endblock %}

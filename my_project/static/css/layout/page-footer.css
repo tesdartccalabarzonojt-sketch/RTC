@@ -1,0 +1,29 @@
+/* ===== PAGE FOOTER ===== */
+.page-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: clamp(26px, 4vh, 44px);
+    padding-top: 22px;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.62);
+    animation: footerFade 0.9s ease 0.5s backwards;
+}
+
+@keyframes footerFade {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (max-width: 720px) {
+    .page-footer {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        font-size: 0.7rem;
+    }
+}

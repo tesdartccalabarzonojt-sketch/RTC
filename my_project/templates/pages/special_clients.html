@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Special Clients | TESDA Regional Training Center - Calabarzon{% endblock %}
+
+{% block body_class %}page-special-clients{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/pages/special-clients/main.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% include "partials/layout/backdrop.html" %}
+
+    <div class="special-clients-shell">
+        {% include "partials/components/special_clients_header.html" %}
+
+        <main class="special-clients-main" id="special-clients-main">
+            {% include "partials/components/special_clients_intro.html" %}
+            {% include "partials/components/special_clients_panels.html" %}
+        </main>
+
+        {% include "partials/components/page_footer.html" %}
+    </div>
+
+    {% include "partials/components/special_clients_dock.html" %}
+    {% include "partials/components/access_dialog.html" %}
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{% static 'js/pages/special_clients/main.js' %}"></script>
+{% endblock %}

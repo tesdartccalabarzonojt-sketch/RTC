@@ -1,0 +1,35 @@
+{% comment %}
+    Tabular dataset table. Renders the given precomputed rows only, so the
+    workspace panel and the full-record dialog share one row layout.
+    Expects: panel (for columns) and rows (list of cell lists).
+{% endcomment %}
+<table class="monitor-table">
+    <thead>
+        <tr>
+            {% for column in panel.columns %}
+                <th scope="col" title="{{ column.help }}">{{ column.label }}</th>
+            {% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rows %}
+            <tr>
+                {% for cell in row %}
+                    <td>
+                        {% if cell.status %}
+                            <span class="monitor-status">{{ cell.value }}</span>
+                        {% else %}
+                            {{ cell.value }}
+                        {% endif %}
+                    </td>
+                {% endfor %}
+            </tr>
+        {% empty %}
+            <tr>
+                <td class="monitor-empty" colspan="{{ panel.columns|length }}">
+                    No records uploaded yet.
+                </td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>

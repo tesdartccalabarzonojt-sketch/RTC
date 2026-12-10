@@ -1,0 +1,28 @@
+/* ===== DASHBOARD FOOTER ===== */
+.dashboard-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 0 28px;
+    margin-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.68);
+}
+
+.footer-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+.footer-copy::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(154, 184, 255, 0.9);
+    box-shadow: 0 0 0 4px rgba(154, 184, 255, 0.12);
+    flex-shrink: 0;
+}

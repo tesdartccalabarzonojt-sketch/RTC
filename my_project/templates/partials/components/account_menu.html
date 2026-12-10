@@ -1,0 +1,42 @@
+{% if account.authenticated %}
+    <details class="account-menu" data-account-menu>
+        <summary class="account-chip" aria-haspopup="true">
+            <span class="account-avatar" aria-hidden="true">{{ account.initials }}</span>
+            <span class="account-copy">
+                <span class="account-name">{{ account.name }}</span>
+                <span class="account-role">{{ account.role }}</span>
+            </span>
+            <i class="fas fa-chevron-down account-chevron" aria-hidden="true"></i>
+        </summary>
+
+        <div class="account-panel">
+            <div class="account-panel__header">
+                <span class="account-avatar account-avatar--lg" aria-hidden="true">{{ account.initials }}</span>
+                <div class="account-panel__identity">
+                    <strong>{{ account.name }}</strong>
+                    <span>{{ account.role }}{% if account.offices %} &middot; {{ account.offices|join:", " }}{% endif %}</span>
+                </div>
+            </div>
+
+            <div class="account-panel__actions">
+                {% if account.can_manage_staff %}
+                    <a class="account-link" href="{% url 'staff_list' %}">
+                        <i class="fas fa-user-gear" aria-hidden="true"></i>
+                        Staff accounts
+                    </a>
+                    <a class="account-link" href="{% url 'admin:index' %}">
+                        <i class="fas fa-sliders" aria-hidden="true"></i>
+                        Django admin
+                    </a>
+                {% endif %}
+                <form class="account-panel__form" method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="account-link account-link--danger" type="submit">
+                        <i class="fas fa-right-from-bracket" aria-hidden="true"></i>
+                        Sign out
+                    </button>
+                </form>
+            </div>
+        </div>
+    </details>
+{% endif %}

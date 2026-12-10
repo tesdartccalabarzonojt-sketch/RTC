@@ -1,0 +1,8 @@
+/* ===== SPECIAL CLIENTS HEADER ===== */
+.special-clients-header {
+    flex-shrink: 0;
+}
+
+.special-clients-intro {
+    max-width: 760px;
+}

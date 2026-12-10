@@ -1,0 +1,57 @@
+/* ===== ENTRANCE ===== */
+.compliance-audit-header {
+    animation: riseIn 0.7s ease backwards;
+}
+
+.compliance-audit-intro {
+    animation: riseIn 0.8s ease 0.08s backwards;
+}
+
+.audit-board__header {
+    animation: riseIn 0.6s ease 0.14s backwards;
+}
+
+.audit-rail {
+    animation: riseIn 0.6s ease 0.2s backwards;
+}
+
+.audit-distribution {
+    animation: riseIn 0.6s ease 0.36s backwards;
+}
+
+.audit-count {
+    animation: riseIn 0.6s ease 0.42s backwards;
+}
+
+.audit-column__title {
+    animation: riseIn 0.6s ease 0.44s backwards;
+}
+
+.audit-card {
+    animation: riseIn 0.6s ease 0.5s backwards;
+}
+
+.audit-placeholder {
+    animation: riseIn 0.35s ease;
+}
+
+@keyframes riseIn {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .compliance-audit-header,
+    .compliance-audit-intro,
+    .audit-board__header,
+    .audit-rail,
+    .audit-card,
+    .audit-distribution,
+    .audit-count,
+    .audit-column__title,
+    .audit-placeholder {
+        animation: none;
+    }
+}

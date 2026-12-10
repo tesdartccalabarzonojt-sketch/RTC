@@ -1,0 +1,18 @@
+<nav class="page-dock" aria-label="UTPRAS navigation">
+    <a class="dock-item" href="{% url 'home' %}">
+        <span class="dock-icon"><i class="fas fa-house" aria-hidden="true"></i></span>
+        <span class="dock-label">Home</span>
+    </a>
+    <a class="dock-item" href="{% url 'home' %}">
+        <span class="dock-icon"><i class="fas fa-compass" aria-hidden="true"></i></span>
+        <span class="dock-label">Explore</span>
+    </a>
+    {% for tab in utpras.tabs %}
+        <a class="dock-item{% if active_tab == tab.key %} is-active{% endif %}"
+           href="{% url tab.url_name %}"
+           {% if active_tab == tab.key %}aria-current="page"{% endif %}>
+            <span class="dock-icon"><i class="fas {{ tab.icon }}" aria-hidden="true"></i></span>
+            <span class="dock-label">{{ tab.label }}</span>
+        </a>
+    {% endfor %}
+</nav>

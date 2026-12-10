@@ -1,0 +1,146 @@
+/* ===== ACCESS DIALOG ===== */
+.access-dialog {
+    width: min(460px, calc(100vw - 32px));
+    margin: auto;
+    padding: 0;
+    border: none;
+    border-radius: var(--card-radius);
+    background: transparent;
+    color: var(--ink);
+    overflow: visible;
+}
+
+.access-dialog::backdrop {
+    background: rgba(5, 11, 44, 0.74);
+    backdrop-filter: blur(6px);
+}
+
+.access-dialog__panel {
+    position: relative;
+    padding: 34px 30px 28px;
+    border-radius: var(--card-radius);
+    border: 1px solid var(--line);
+    background: var(--white);
+    box-shadow:
+        0 40px 90px rgba(3, 8, 30, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    overflow: hidden;
+    text-align: center;
+}
+
+.access-dialog__panel::before {
+    content: '';
+    position: absolute;
+    top: -40%;
+    left: 50%;
+    width: 80%;
+    height: 70%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(65, 105, 225, 0.16), transparent 70%);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.access-dialog__icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 16px;
+    border-radius: 18px;
+    background: var(--royal-100);
+    color: var(--royal-600);
+    font-size: 1.4rem;
+}
+
+.access-dialog__title {
+    position: relative;
+    font-size: 1.18rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--ink-strong);
+}
+
+.access-dialog__text {
+    position: relative;
+    margin-top: 10px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--ink-soft);
+}
+
+.access-dialog__actions {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.dialog-btn {
+    padding: 11px 22px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        background 0.25s ease;
+}
+
+.dialog-btn--primary {
+    background: linear-gradient(135deg, var(--royal-500), var(--royal-700));
+    color: var(--white);
+    box-shadow: var(--shadow-blue);
+}
+
+.dialog-btn--primary:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-blue-strong);
+}
+
+.dialog-btn:focus-visible {
+    outline: 2px solid var(--royal-700);
+    outline-offset: 3px;
+}
+
+.access-dialog__close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink-muted);
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition:
+        background 0.25s ease,
+        color 0.25s ease;
+}
+
+.access-dialog__close:hover {
+    background: var(--royal-100);
+    color: var(--royal-700);
+}
+
+.access-dialog__close:focus-visible {
+    outline: 2px solid var(--royal-700);
+    outline-offset: 3px;
+}
+
+@media (max-width: 720px) {
+    .access-dialog__panel {
+        padding: 30px 22px 24px;
+    }
+}

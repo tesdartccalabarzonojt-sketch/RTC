@@ -1,0 +1,46 @@
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1024px) {
+    .special-clients-shell {
+        width: calc(100% - 48px);
+    }
+
+    .special-clients-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 720px) {
+    .special-clients-shell {
+        width: calc(100% - 32px);
+        padding-bottom: 142px;
+    }
+
+    .special-clients-main {
+        gap: 24px;
+        padding-top: 24px;
+    }
+
+    .client-panel {
+        gap: 16px;
+        padding: 20px 18px;
+    }
+
+    .client-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dataset-card {
+        gap: 12px;
+        padding: 20px 18px;
+    }
+
+    .stat-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 400px) {
+    .intro-badge {
+        display: none;
+    }
+}

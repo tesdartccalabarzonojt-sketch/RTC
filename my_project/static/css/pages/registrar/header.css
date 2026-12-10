@@ -1,0 +1,8 @@
+/* ===== REGISTRAR HEADER ===== */
+.registrar-header {
+    flex-shrink: 0;
+}
+
+.registrar-intro {
+    max-width: 760px;
+}

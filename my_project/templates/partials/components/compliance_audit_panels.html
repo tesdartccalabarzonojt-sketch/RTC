@@ -1,0 +1,264 @@
+<section class="audit-board" aria-labelledby="audit-overview-title">
+    <header class="audit-board__header">
+        <div class="audit-board__heading">
+            <span class="audit-board__eyebrow">{{ compliance_audit.section.eyebrow }}</span>
+            <h2 class="audit-board__title" id="audit-overview-title">{{ compliance_audit.section.title }}</h2>
+        </div>
+        <span class="audit-board__badge">
+            <i class="fas {{ compliance_audit.section.icon }}" aria-hidden="true"></i>
+            {{ compliance_audit.section.badge }}
+        </span>
+    </header>
+
+    <div
+        class="audit-view"
+        id="audit-panel-{{ active_tab }}"
+        data-audit-panel="{{ active_tab }}"
+    >
+        <div class="audit-board__grid{% if active_tab == 'assessment' %} audit-board__grid--mirror{% endif %}">
+            <div class="audit-board__middle">
+                <article class="audit-distribution">
+                    <header class="audit-distribution__header">
+                        <span class="audit-distribution__icon">
+                            <i class="fas {{ compliance_audit.distribution.icon }}" aria-hidden="true"></i>
+                        </span>
+                        <span class="audit-distribution__eyebrow">{{ compliance_audit.distribution.meta }}</span>
+                    </header>
+
+                    <div class="audit-distribution__plot">
+                        {% if compliance_audit.distribution.has_bars %}
+                            <div class="audit-dist">
+                                <div class="audit-dist__summary">
+                                    <div class="audit-dist__stat">
+                                        <span class="audit-dist__stat-label">Total qualifications</span>
+                                        <strong class="audit-dist__stat-value">{{ compliance_audit.distribution.bar_total }}</strong>
+                                    </div>
+                                    <div class="audit-dist__stat">
+                                        <span class="audit-dist__stat-label">Years covered</span>
+                                        <strong class="audit-dist__stat-value">{{ compliance_audit.distribution.bar_year_count }}</strong>
+                                    </div>
+                                    <div class="audit-dist__stat">
+                                        <span class="audit-dist__stat-label">Highest year</span>
+                                        <strong class="audit-dist__stat-value">{{ compliance_audit.distribution.top_year }}</strong>
+                                        <span class="audit-dist__stat-note">{{ compliance_audit.distribution.top_count }} ({{ compliance_audit.distribution.top_percent }}%)</span>
+                                    </div>
+                                </div>
+
+                                <div class="audit-bars">
+                                    <div class="audit-bars__head" aria-hidden="true">
+                                        <span>Year</span>
+                                        <span>Distribution</span>
+                                        <span>Qualifications</span>
+                                        <span>Percent</span>
+                                    </div>
+                                    {% for row in compliance_audit.distribution.bars %}
+                                        <div class="audit-bar">
+                                            <span class="audit-bar__year">{{ row.year }}</span>
+                                            <div class="audit-bar__track" aria-label="{{ row.year }}: {{ row.count_display }} qualifications, {{ row.percent_display }} percent">
+                                                <span class="audit-bar__fill" style="width: {{ row.width }}%;"></span>
+                                            </div>
+                                            <span class="audit-bar__value">{{ row.count_display }} <small>{{ row.share_label }}</small></span>
+                                            <span class="audit-bar__percent">{{ row.percent_display }}%</span>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% elif compliance_audit.distribution.can_edit %}
+                            <div class="edit-strip edit-strip--center">
+                                <span class="edit-strip__copy">
+                                    <i class="fas fa-pen-to-square" aria-hidden="true"></i>
+                                    {% if active_tab == 'utpras' %}
+                                        Upload a workbook to show the distribution.
+                                    {% else %}
+                                        Upload Year and No. of Qualifications to show the distribution.
+                                    {% endif %}
+                                </span>
+                                {% if active_tab != 'utpras' and active_tab != 'assessment' %}
+                                    <a class="edit-strip__btn" href="{{ compliance_audit.distribution.edit_url }}">
+                                        Edit
+                                        <i class="fas fa-pen" aria-hidden="true"></i>
+                                    </a>
+                                {% endif %}
+                            </div>
+                        {% elif compliance_audit.distribution.can_preview %}
+                            <div class="audit-noaccess">
+                                <span class="audit-noaccess__icon">
+                                    <i class="fas fa-chart-column" aria-hidden="true"></i>
+                                </span>
+                                <strong class="audit-noaccess__title">No distribution data yet</strong>
+                                <span class="audit-noaccess__text">
+                                    No workbook data has been uploaded for this distribution.
+                                </span>
+                            </div>
+                        {% else %}
+                            <div class="audit-noaccess">
+                                <span class="audit-noaccess__icon">
+                                    <i class="fas fa-lock" aria-hidden="true"></i>
+                                </span>
+                                <strong class="audit-noaccess__title">No dataset access</strong>
+                                <span class="audit-noaccess__text">
+                                    Insufficient permissions to the underlying data set.
+                                </span>
+                                <button
+                                    class="restricted__btn restricted__btn--ghost audit-noaccess__btn"
+                                    type="button"
+                                    data-dataset-title="{{ compliance_audit.distribution.title }}"
+                                    data-dataset-message="{{ compliance_audit.distribution.detail }}"
+                                >
+                                    See details
+                                    <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <footer class="audit-distribution__footer">
+                        <div class="audit-distribution__footer-copy">
+                            <h3 class="audit-distribution__title">{{ compliance_audit.distribution.title }}</h3>
+                            <span class="audit-distribution__meta">
+                                {% if compliance_audit.distribution.has_bars %}
+                                    Total {{ compliance_audit.distribution.bar_total }} audited qualifications &middot; UTPRAS
+                                {% else %}
+                                    Audited qualifications &middot; UTPRAS
+                                {% endif %}
+                            </span>
+                        </div>
+                        {% if compliance_audit.distribution.can_edit and compliance_audit.distribution.has_bars and active_tab != 'utpras' and active_tab != 'assessment' %}
+                            <a class="edit-strip__btn" href="{{ compliance_audit.distribution.edit_url }}">
+                                Edit
+                                <i class="fas fa-pen" aria-hidden="true"></i>
+                            </a>
+                        {% endif %}
+                    </footer>
+                </article>
+
+                <article class="audit-count">
+                    <div class="audit-count__mini">
+                        {% if compliance_audit.count.can_edit or compliance_audit.count.value != '?' %}
+                            <span class="audit-count__value">{{ compliance_audit.count.value }}</span>
+                            {% if compliance_audit.count.can_edit and active_tab != 'utpras' and active_tab != 'assessment' %}
+                                <a class="edit-strip__btn audit-count__edit" href="{{ compliance_audit.count.edit_url }}">
+                                    Edit
+                                    <i class="fas fa-pen" aria-hidden="true"></i>
+                                </a>
+                            {% endif %}
+                        {% else %}
+                            <span class="audit-count__mini-text">
+                                Insufficient permissions to the data set.
+                            </span>
+                            <button
+                                class="restricted__btn restricted__btn--ghost audit-count__btn"
+                                type="button"
+                                data-dataset-title="{{ compliance_audit.count.title }}"
+                                data-dataset-message="{{ compliance_audit.count.detail }}"
+                            >
+                                See details
+                            </button>
+                        {% endif %}
+                    </div>
+
+                    <h3 class="audit-count__title">{{ compliance_audit.count.title }}</h3>
+                </article>
+            </div>
+
+            <div class="audit-board__right">
+                <h3 class="audit-column__title">{{ compliance_audit.dataset.title }}</h3>
+
+                <article class="audit-card">
+                    {% if compliance_audit.dataset.can_edit %}
+                        <div class="audit-card__table-wrap">
+                            <div class="audit-card__table-head">
+                                <span class="audit-card__count">
+                                    {{ compliance_audit.dataset.total_rows }} qualification{{ compliance_audit.dataset.total_rows|pluralize }}
+                                </span>
+                                <a class="edit-strip__btn" href="{{ compliance_audit.dataset.edit_url }}">
+                                    {% if active_tab == 'utpras' or active_tab == 'assessment' %}Edit workbook{% else %}Edit{% endif %}
+                                    <i class="fas fa-pen" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                            <div class="audit-card__table-scroll">
+                                <table class="audit-table">
+                                    <thead>
+                                        <tr>
+                                            {% for column in compliance_audit.dataset.columns %}
+                                                <th scope="col" title="{{ column.help }}">{{ column.label }}</th>
+                                            {% endfor %}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for row in compliance_audit.dataset.table_rows %}
+                                            <tr>
+                                                {% for cell in row %}
+                                                    <td>{{ cell.value }}</td>
+                                                {% endfor %}
+                                            </tr>
+                                        {% empty %}
+                                            <tr>
+                                                <td class="audit-table__empty" colspan="{{ compliance_audit.dataset.columns|length }}">No audited qualifications uploaded yet.</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% if compliance_audit.dataset.note %}
+                                <p class="audit-card__note">{{ compliance_audit.dataset.note }}</p>
+                            {% endif %}
+                        </div>
+                    {% elif compliance_audit.dataset.can_preview %}
+                        <div class="audit-card__table-wrap">
+                            <div class="audit-card__table-head">
+                                <span class="audit-card__count">
+                                    {{ compliance_audit.dataset.total_rows }} qualification{{ compliance_audit.dataset.total_rows|pluralize }}
+                                </span>
+                            </div>
+                            <div class="audit-card__table-scroll">
+                                <table class="audit-table">
+                                    <thead>
+                                        <tr>
+                                            {% for column in compliance_audit.dataset.columns %}
+                                                <th scope="col" title="{{ column.help }}">{{ column.label }}</th>
+                                            {% endfor %}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for row in compliance_audit.dataset.table_rows %}
+                                            <tr>
+                                                {% for cell in row %}
+                                                    <td>{{ cell.value }}</td>
+                                                {% endfor %}
+                                            </tr>
+                                        {% empty %}
+                                            <tr>
+                                                <td class="audit-table__empty" colspan="{{ compliance_audit.dataset.columns|length }}">No audited qualifications uploaded yet.</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                        </div>
+                    {% else %}
+                        <div class="audit-card__panel">
+                            <span class="audit-panel__icon">
+                                <i class="fas fa-lock" aria-hidden="true"></i>
+                            </span>
+                            <strong class="audit-panel__title">No dataset access</strong>
+                            <span class="audit-panel__text">
+                                Insufficient permissions to the underlying data set.
+                            </span>
+                            <button
+                                class="restricted__btn restricted__btn--ghost audit-panel__btn"
+                                type="button"
+                                data-dataset-title="{{ compliance_audit.dataset.title }}"
+                                data-dataset-message="{{ compliance_audit.dataset.detail }}"
+                            >
+                                See details
+                                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    {% endif %}
+                </article>
+            </div>
+        </div>
+    </div>
+</section>

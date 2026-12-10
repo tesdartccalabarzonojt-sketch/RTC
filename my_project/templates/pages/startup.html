@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}TESDA Regional Training Center - Calabarzon | Startup{% endblock %}
+
+{% block body_class %}page-startup{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/pages/startup/main.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% include "partials/layout/backdrop.html" %}
+
+    <div class="startup-shell">
+        {% include "partials/components/startup_header.html" %}
+
+        <main class="hero">
+            {% include "partials/components/startup_hero.html" %}
+            {% include "partials/components/startup_actions.html" %}
+        </main>
+
+        {% include "partials/components/startup_footer.html" %}
+    </div>
+
+    {% include "partials/components/transition_overlay.html" %}
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{% static 'js/pages/startup/main.js' %}"></script>
+{% endblock %}

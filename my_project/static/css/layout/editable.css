@@ -1,0 +1,102 @@
+/* ===== EDITABLE DATASET STATE ===== */
+.edit-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding: 11px 14px;
+    border-radius: var(--inner-radius);
+    border: 1px dashed var(--royal-300);
+    background: var(--paper);
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+
+.edit-strip__copy {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 160px;
+}
+
+.edit-strip__copy i {
+    color: var(--royal-600);
+    flex-shrink: 0;
+}
+
+.edit-strip__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--royal-500), var(--royal-700));
+    color: var(--white);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-shadow: var(--shadow-blue);
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.edit-strip__btn:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-blue-strong);
+}
+
+.edit-strip__btn:focus-visible {
+    outline: 2px solid var(--royal-700);
+    outline-offset: 3px;
+}
+
+.edit-strip__btn i {
+    font-size: 0.62rem;
+}
+
+.edit-strip--center {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+}
+
+.edit-strip--center .edit-strip__copy {
+    justify-content: center;
+    flex: 0 1 auto;
+}
+
+.edit-strip--compact {
+    padding: 9px 10px;
+    font-size: 0.72rem;
+    gap: 8px;
+}
+
+.edit-strip--compact .edit-strip__btn {
+    padding: 7px 12px;
+    font-size: 0.68rem;
+}
+
+@media (max-width: 720px) {
+    .edit-strip {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: left;
+    }
+
+    .edit-strip--center {
+        text-align: center;
+    }
+
+    .edit-strip__btn {
+        justify-content: center;
+        width: 100%;
+    }
+}

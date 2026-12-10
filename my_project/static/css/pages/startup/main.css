@@ -1,0 +1,31 @@
+@import '../../layout/backdrop.css';
+@import '../../layout/bokeh.css';
+@import '../../layout/site-header.css';
+@import '../../layout/notification.css';
+@import './hero.css';
+@import './actions.css';
+@import './footer.css';
+@import './transition.css';
+@import './animations.css';
+@import './responsive.css';
+
+/* ===== PAGE OVERRIDES ===== */
+body.page-startup {
+    overflow-x: hidden;
+    overflow-y: auto;
+    height: auto;
+    width: 100%;
+    min-height: 100vh;
+    background: var(--royal-950);
+}
+
+/* ===== SHELL ===== */
+.startup-shell {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    width: min(1200px, calc(100% - 64px));
+    min-height: 100vh;
+    margin-inline: auto;
+}

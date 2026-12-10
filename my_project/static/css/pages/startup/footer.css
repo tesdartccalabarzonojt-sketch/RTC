@@ -1,0 +1,12 @@
+/* ===== FOOTER ===== */
+.site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 0 26px;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.62);
+}

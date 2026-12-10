@@ -1,0 +1,113 @@
+/* ===== WORKSPACE ACCESS SUMMARY ===== */
+.access-summary {
+    position: relative;
+    display: flex;
+    gap: 16px;
+    padding: 20px 22px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    animation: summaryRise 0.7s ease 0.18s backwards;
+}
+
+.access-summary::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -30%;
+    width: 70%;
+    height: 70%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(65, 105, 225, 0.14), transparent 70%);
+    pointer-events: none;
+}
+
+.access-summary__icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    background: var(--royal-100);
+    color: var(--royal-600);
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.access-summary__body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.access-summary__eyebrow {
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+
+.access-summary__title {
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--ink-strong);
+}
+
+.access-summary__text {
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+}
+
+.access-summary__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.access-summary__chips span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    font-size: 0.64rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+}
+
+.access-summary__chips i {
+    font-size: 0.56rem;
+    color: var(--royal-600);
+}
+
+@keyframes summaryRise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+@media (max-width: 1024px) {
+    .access-summary {
+        max-width: 560px;
+    }
+}
+
+@media (max-width: 720px) {
+    /* Dataset cards repeat this note, so phones skip the summary card. */
+    .access-summary {
+        display: none;
+    }
+}

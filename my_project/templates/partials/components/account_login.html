@@ -1,0 +1,6 @@
+{% if not account.authenticated %}
+    <a class="account-login" href="{% url 'login' %}?next={{ request.path|urlencode }}">
+        <i class="fas fa-right-to-bracket" aria-hidden="true"></i>
+        Log in
+    </a>
+{% endif %}

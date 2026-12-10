@@ -1,0 +1,14 @@
+/* ===== PAGE ===== */
+@import './account.css';
+@import './editable.css';
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    position: relative;
+    background: var(--royal-950);
+    color: var(--white);
+    -webkit-font-smoothing: antialiased;
+}

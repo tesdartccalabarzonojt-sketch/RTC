@@ -1,0 +1,35 @@
+/* ===== ENTRANCE ===== */
+.registrar-header {
+    animation: riseIn 0.7s ease backwards;
+}
+
+.registrar-intro {
+    animation: riseIn 0.8s ease 0.08s backwards;
+}
+
+.panel {
+    animation: riseIn 0.6s ease backwards;
+}
+
+.panel--feature {
+    animation-delay: 0.16s;
+}
+
+.panel--programs {
+    animation-delay: 0.1s;
+}
+
+.panel--metric {
+    animation-delay: 0.24s;
+}
+
+.panel--overview {
+    animation-delay: 0.32s;
+}
+
+@keyframes riseIn {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+}

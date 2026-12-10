@@ -1,0 +1,8 @@
+/* ===== COMPLIANCE AUDIT HEADER ===== */
+.compliance-audit-header {
+    flex-shrink: 0;
+}
+
+.compliance-audit-intro {
+    max-width: 760px;
+}

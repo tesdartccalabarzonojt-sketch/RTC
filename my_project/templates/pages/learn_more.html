@@ -1,0 +1,203 @@
+﻿{% extends "base.html" %}
+{% load static %}
+
+{% block title %}About RTC Calabarzon | TESDA Regional Training Center{% endblock %}
+
+{% block body_class %}page-learn-more{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/pages/learn-more/main.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% include "partials/layout/backdrop.html" %}
+
+    <div class="learn-shell">
+        <header class="site-header">
+            <a class="brand" href="{% url 'startup' %}" aria-label="TESDA Regional Training Center Calabarzon">
+                {% include "partials/components/brand_logo.html" %}
+                <span class="brand-copy">
+                    <span class="brand-kicker">TESDA</span>
+                    <span class="brand-name">Regional Training Center</span>
+                    <span class="brand-region">Calabarzon</span>
+                </span>
+            </a>
+
+            <div class="header-meta">
+                <span class="status-pill">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    About RTC
+                </span>
+                <a class="account-login" href="{% url 'home' %}">
+                    <i class="fas fa-gauge-high" aria-hidden="true"></i>
+                    <span>Dashboard</span>
+                </a>
+            </div>
+        </header>
+
+        <main class="learn-main">
+            <section class="about-hero" aria-labelledby="about-title">
+                <div class="about-hero__copy">
+                    <p class="about-eyebrow">Learn more</p>
+                    <h1 class="about-title" id="about-title">
+                        About the
+                        <span class="about-title__accent">Regional Training Center</span>
+                        Calabarzon
+                    </h1>
+                    <p class="about-lead">
+                        The TESDA Regional Training Center (RTC) Calabarzon is a government training
+                        institution that delivers quality technical-vocational education and training
+                        (TVET) to empower Filipinos with skills for employment, entrepreneurship, and
+                        lifelong learning.
+                    </p>
+                    <div class="about-hero__actions">
+                        <a class="action-btn action-btn--primary about-cta" href="{% url 'home' %}">
+                            <span class="action-btn__icon"><i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                            <span class="action-btn__body">
+                                <span class="action-btn__title">OPEN DASHBOARD</span>
+                                <span class="action-btn__hint">Explore RTC services and records</span>
+                            </span>
+                        </a>
+                        <a class="about-back" href="{% url 'startup' %}">
+                            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                            Back to startup
+                        </a>
+                    </div>
+                </div>
+
+                <div class="about-hero__panel">
+                    <span class="about-panel__label">At a glance</span>
+                    <div class="about-stats">
+                        <div class="about-stat">
+                            <span class="about-stat__icon"><i class="fas fa-screwdriver-wrench" aria-hidden="true"></i></span>
+                            <div>
+                                <strong>TVET Programs</strong>
+                                <span>Industry-aligned training qualifications</span>
+                            </div>
+                        </div>
+                        <div class="about-stat">
+                            <span class="about-stat__icon"><i class="fas fa-clipboard-check" aria-hidden="true"></i></span>
+                            <div>
+                                <strong>Competency Assessment</strong>
+                                <span>National certification and assessment services</span>
+                            </div>
+                        </div>
+                        <div class="about-stat">
+                            <span class="about-stat__icon"><i class="fas fa-handshake" aria-hidden="true"></i></span>
+                            <div>
+                                <strong>Job Linkages</strong>
+                                <span>Pathways to employment and enterprise</span>
+                            </div>
+                        </div>
+                        <div class="about-stat">
+                            <span class="about-stat__icon"><i class="fas fa-people-group" aria-hidden="true"></i></span>
+                            <div>
+                                <strong>Special Clients</strong>
+                                <span>Inclusive training for diverse beneficiaries</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="about-section" aria-labelledby="mission-title">
+                <div class="section-head">
+                    <p class="section-eyebrow">Our direction</p>
+                    <h2 class="section-title" id="mission-title">Mandate, mission, and vision</h2>
+                </div>
+                <div class="about-cards">
+                    <article class="about-card">
+                        <span class="about-card__icon"><i class="fas fa-bullseye" aria-hidden="true"></i></span>
+                        <h3>Mandate</h3>
+                        <p>Provide direction, policies, programs, and standards toward quality technical education and skills development for the Filipino workforce.</p>
+                    </article>
+                    <article class="about-card">
+                        <span class="about-card__icon"><i class="fas fa-compass" aria-hidden="true"></i></span>
+                        <h3>Mission</h3>
+                        <p>Develop a competent, globally competitive, and productive Filipino workforce through accessible, relevant, and high-quality TVET programs and services.</p>
+                    </article>
+                    <article class="about-card">
+                        <span class="about-card__icon"><i class="fas fa-eye" aria-hidden="true"></i></span>
+                        <h3>Vision</h3>
+                        <p>A trusted center of excellence in technical training and assessment, empowering communities in Calabarzon and beyond.</p>
+                    </article>
+                </div>
+            </section>
+
+            <section class="about-section" aria-labelledby="services-title">
+                <div class="section-head">
+                    <p class="section-eyebrow">What we do</p>
+                    <h2 class="section-title" id="services-title">Core services</h2>
+                </div>
+                <div class="service-grid">
+                    <article class="service-card">
+                        <span class="service-card__icon"><i class="fas fa-chalkboard-user" aria-hidden="true"></i></span>
+                        <h3>Training Programs</h3>
+                        <p>Registered and accredited TVET qualifications delivered by qualified trainers, covering in-demand industry skills.</p>
+                    </article>
+                    <article class="service-card">
+                        <span class="service-card__icon"><i class="fas fa-clipboard-check" aria-hidden="true"></i></span>
+                        <h3>Assessment &amp; Certification</h3>
+                        <p>Competency assessment aligned with TESDA Training Regulations, leading to National Certificates for qualified workers.</p>
+                    </article>
+                    <article class="service-card">
+                        <span class="service-card__icon"><i class="fas fa-handshake" aria-hidden="true"></i></span>
+                        <h3>Job Linkages</h3>
+                        <p>Coordination with partners and employers to connect graduates and certified workers to employment opportunities.</p>
+                    </article>
+                    <article class="service-card">
+                        <span class="service-card__icon"><i class="fas fa-people-group" aria-hidden="true"></i></span>
+                        <h3>Community &amp; Special Programs</h3>
+                        <p>Inclusive training for special client groups and community-based programs that expand access to skills development.</p>
+                    </article>
+                    <article class="service-card">
+                        <span class="service-card__icon"><i class="fas fa-shield-halved" aria-hidden="true"></i></span>
+                        <h3>Compliance &amp; Quality Assurance</h3>
+                        <p>Monitoring and audit of programs and assessments to uphold TESDA standards, quality, and accountability.</p>
+                    </article>
+                    <article class="service-card">
+                        <span class="service-card__icon"><i class="fas fa-building-columns" aria-hidden="true"></i></span>
+                        <h3>Institutional Partnerships</h3>
+                        <p>Collaboration with industry, LGUs, and stakeholders to keep training relevant and responsive to local needs.</p>
+                    </article>
+                </div>
+            </section>
+
+            <section class="about-section about-contact" aria-labelledby="contact-title">
+                <div class="section-head">
+                    <p class="section-eyebrow">Get in touch</p>
+                    <h2 class="section-title" id="contact-title">Visit or contact RTC Calabarzon</h2>
+                </div>
+                <div class="contact-card">
+                    <div class="contact-item">
+                        <span class="contact-item__icon"><i class="fas fa-location-dot" aria-hidden="true"></i></span>
+                        <div>
+                            <strong>Location</strong>
+                            <span>TESDA Regional Training Center – Calabarzon, Philippines</span>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <span class="contact-item__icon"><i class="fas fa-globe" aria-hidden="true"></i></span>
+                        <div>
+                            <strong>Agency</strong>
+                            <span>Technical Education and Skills Development Authority (TESDA)</span>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <span class="contact-item__icon"><i class="fas fa-clock" aria-hidden="true"></i></span>
+                        <div>
+                            <strong>Office hours</strong>
+                            <span>Monday to Friday, 8:00 AM – 5:00 PM (government working days)</span>
+                        </div>
+                    </div>
+                </div>
+                <p class="contact-note">For official program schedules, requirements, and inquiries, please contact the RTC Calabarzon office through TESDA's official channels.</p>
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>&copy; {% now "Y" %} TESDA Regional Training Center Calabarzon</span>
+            <span>Technical Education and Skills Development Authority</span>
+        </footer>
+    </div>
+{% endblock %}

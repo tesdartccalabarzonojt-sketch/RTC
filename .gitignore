@@ -1,0 +1,27 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Django / local runtime
+my_project/db.sqlite3
+my_project/db.sqlite3-journal
+my_project/media/
+*.log
+local_settings.py
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Temp
+my_project/tmp_head.txt
+tmp_*.txt

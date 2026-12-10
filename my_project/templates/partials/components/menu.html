@@ -1,0 +1,36 @@
+<section class="dashboard-modules" aria-labelledby="modules-title">
+    <div class="dashboard-modules__head">
+        <div class="dashboard-modules__heading">
+            <p class="dashboard-modules__eyebrow">Workspace</p>
+            <h2 class="dashboard-modules__title" id="modules-title">Service modules</h2>
+        </div>
+        <p class="dashboard-modules__hint">
+            <span class="dashboard-modules__hint-dot" aria-hidden="true"></span>
+            <i class="fas fa-keyboard" aria-hidden="true"></i>
+            Use arrow keys + Enter
+        </p>
+    </div>
+
+    <nav class="menu-grid" aria-label="Main modules">
+        {% for module in modules %}
+            <a href="{% if module.route %}{% url module.route %}{% else %}#{% endif %}" class="menu-item{% if not module.route %} menu-item--soon{% endif %}" data-module="{{ module.slug }}" {% if not module.route %}aria-label="{{ module.label }} (coming soon)"{% endif %}>
+                <span class="menu-item__top">
+                    <span class="menu-icon">
+                        <i class="fas {{ module.icon }}" aria-hidden="true"></i>
+                    </span>
+                    <span class="menu-status">{% if module.route %}Open{% else %}Soon{% endif %}</span>
+                </span>
+                <span class="menu-copy">
+                    <span class="menu-label">{{ module.label }}</span>
+                    {% if module.hint %}<span class="menu-hint">{{ module.hint }}</span>{% endif %}
+                </span>
+                <span class="menu-item__foot">
+                    <span class="menu-action">{% if module.route %}Open module{% else %}Coming soon{% endif %}</span>
+                    <span class="menu-arrow" aria-hidden="true">
+                        <i class="fas fa-arrow-right"></i>
+                    </span>
+                </span>
+            </a>
+        {% endfor %}
+    </nav>
+</section>

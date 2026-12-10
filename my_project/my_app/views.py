@@ -1,0 +1,874 @@
+from copy import deepcopy
+from pathlib import Path
+from urllib.parse import urlencode
+
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.http import FileResponse, Http404
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+
+from . import excel, permissions
+from .compliance_audit import COMPLIANCE_AUDIT
+from .entries import entry_map, note_for, value_for
+from .forms import DatasetWorkbookForm, StaffCreateForm
+from .models import DatasetEntry, Office, StaffProfile
+from .navigation import MODULES
+from .offices import get_dataset
+from .registrar import REGISTRAR
+from .special_clients import SPECIAL_CLIENTS
+from .utpras import UTPRAS
+
+
+def _edit_url(request, office_key, dataset_key):
+    """Return the editor URL for a dataset, returning to the current page."""
+    path = reverse('dataset_edit', args=[office_key, dataset_key])
+    return f'{path}?{urlencode({"next": request.path})}'
+
+
+def _row_cells(row, columns):
+    """Return display cells for one tabular dataset row."""
+    return [
+        {
+            'key': column['key'],
+            'value': row.get(column['key'], '') or '\u2014',
+            'status': column['key'] == 'status',
+        }
+        for column in columns
+    ]
+
+
+def _annotate(card, entries, office_keys, request, office_key, dataset_key, value_field):
+    """Attach permission, preview, editor link, note, and saved data to a card."""
+    card['can_edit'] = office_key in office_keys
+    card['can_preview'] = bool(card.get('public_preview')) and not card['can_edit']
+    card['edit_url'] = _edit_url(request, office_key, dataset_key)
+    entry = entries.get((office_key, dataset_key))
+    card['note'] = note_for(entries, office_key, dataset_key)
+    card['rows'] = entry.rows if entry else []
+    if value_field:
+        card[value_field] = value_for(entries, office_key, dataset_key)
+
+
+def home(request):
+    """Render the dashboard; menu entries come from the navigation config."""
+    modules = MODULES
+    available = [module for module in modules if module.get('route')]
+    return render(
+        request,
+        'pages/dashboard.html',
+        {
+            'modules': modules,
+            'module_count': len(modules),
+            'available_count': len(available),
+            'coming_soon_count': len(modules) - len(available),
+        },
+    )
+
+
+def registrar(request):
+    """Render the Programs workspace from the registrar config."""
+    data = deepcopy(REGISTRAR)
+    entries = entry_map()
+    editable = permissions.staff_office_keys(request.user)
+
+    def _number(text):
+        try:
+            return float(str(text).replace(',', '').strip())
+        except (TypeError, ValueError):
+            return None
+
+    for panel in data['panels']:
+        dataset = get_dataset(panel['office'], panel['key'])
+        panel['columns'] = dataset.get('columns', []) if dataset else []
+        _annotate(
+            panel,
+            entries,
+            editable,
+            request,
+            panel['office'],
+            panel['key'],
+            'stat_value',
+        )
+        can_show_rows = panel['can_edit'] or panel.get('public_preview')
+        source_rows = panel['rows'] if can_show_rows else []
+        panel['preview_rows'] = source_rows[:5]
+        panel['table_rows'] = [_row_cells(row, panel['columns']) for row in source_rows]
+        panel['table_preview_rows'] = panel['table_rows'][:5]
+        panel['total_rows'] = len(source_rows)
+        if panel.get('stat_key'):
+            total = 0
+            has_value = False
+            for row in source_rows:
+                value = _number(row.get(panel['stat_key']))
+                if value is not None:
+                    total += value
+                    has_value = True
+            panel['stat_value'] = (
+                str(int(total)) if has_value and float(total).is_integer() else str(total)
+            ) if has_value else '\u2014'
+
+   
+
+    group = data['program_group']
+    _annotate(
+        group,
+        entries,
+        editable,
+        request,
+        group['office'],
+        group['key'],
+        None,
+    )
+    values = {
+        row.get('key'): row.get('value', '')
+        for row in group['rows']
+        if row.get('key')
+    }
+    for program in data['programs']:
+        program['value'] = values.get(program['key']) or '\u2014'
+
+    return render(request, 'pages/registrar.html', {'registrar': data})
+
+
+def special_clients(request):
+    """Render the Special Clients workspace from the special clients config."""
+    data = deepcopy(SPECIAL_CLIENTS)
+    entries = entry_map()
+    editable = permissions.staff_office_keys(request.user)
+    office_key = data['office']
+
+    _annotate(
+        data['datasets'],
+        entries,
+        editable,
+        request,
+        office_key,
+        'datasets',
+        'value',
+    )
+
+    def _number(text):
+        try:
+            return float(str(text).replace(',', '').strip())
+        except (TypeError, ValueError):
+            return None
+
+    def _display(total, has_value):
+        if not has_value:
+            return '\u2014'
+        return str(int(total)) if float(total).is_integer() else str(total)
+
+    client_group = {
+        'office': office_key,
+        'key': 'client_groups',
+        'title': 'Special client groups',
+        'detail': (
+            'Special client group data requires admin access. Please contact your '
+            'system administrator.'
+        ),
+    }
+    _annotate(
+        client_group,
+        entries,
+        editable,
+        request,
+        office_key,
+        'client_groups',
+        None,
+    )
+    data['client_group'] = client_group
+    data['client_names'] = [
+        row.get('name', '').strip()
+        for row in client_group['rows']
+        if row.get('name', '').strip()
+    ]
+
+    rows = client_group['rows'] if client_group['can_edit'] else []
+    enrolled_total = 0
+    graduates_total = 0
+    has_enrolled = False
+    has_graduates = False
+    for row in rows:
+        enrolled = _number(row.get('enrolled'))
+        graduates = _number(row.get('graduates'))
+        if enrolled is not None:
+            enrolled_total += enrolled
+            has_enrolled = True
+        if graduates is not None:
+            graduates_total += graduates
+            has_graduates = True
+
+    totals = data['totals']
+    totals['can_edit'] = client_group['can_edit']
+    totals['edit_url'] = client_group['edit_url']
+    totals['note'] = client_group['note']
+    for field in totals['fields']:
+        if field['key'] == 'enrolled':
+            field['value'] = _display(enrolled_total, has_enrolled)
+        elif field['key'] == 'graduates':
+            field['value'] = _display(graduates_total, has_graduates)
+        else:
+            field['value'] = '\u2014'
+
+    if client_group['can_edit'] and (has_enrolled or has_graduates):
+        overall = (
+            (enrolled_total if has_enrolled else 0)
+            + (graduates_total if has_graduates else 0)
+        )
+        data['datasets']['value'] = _display(
+            overall,
+            has_enrolled or has_graduates,
+        )
+        data['datasets']['is_computed'] = True
+    else:
+        data['datasets']['value'] = '\u2014'
+        data['datasets']['is_computed'] = False
+    data['datasets']['can_edit'] = False
+
+    return render(
+        request,
+        'pages/special_clients.html',
+        {'special_clients': data},
+    )
+
+
+def utpras(request, tab=None):
+    """Render the UTPRAS workspace."""
+    data = deepcopy(UTPRAS)
+    active_tab = tab or data['default_tab']
+    entries = entry_map()
+    editable = permissions.staff_office_keys(request.user)
+
+    def _number(text):
+        try:
+            return float(str(text).replace(',', '').strip())
+        except (TypeError, ValueError):
+            return None
+
+    can_edit_tab = 'utpras' in editable
+    data['section_badge_editable'] = can_edit_tab
+
+    view = data['views'][active_tab]
+    section = view['section']
+    section['badge'] = 'Editable' if can_edit_tab else 'Restricted'
+    section['icon'] = 'fa-pen-to-square' if can_edit_tab else 'fa-shield-halved'
+
+    def _annotate_table(card, dataset_key):
+        meta = get_dataset('utpras', dataset_key)
+        card['columns'] = meta.get('columns', []) if meta else []
+        _annotate(card, entries, editable, request, 'utpras', dataset_key, None)
+        can_show_rows = card['can_edit'] or card.get('public_preview')
+        source_rows = card['rows'] if can_show_rows else []
+        card['table_rows'] = [_row_cells(row, card['columns']) for row in source_rows]
+        card['total_rows'] = len(source_rows)
+        return source_rows
+
+    if active_tab == 'registered-programs':
+        rows = _annotate_table(view['dataset'], 'registered_programs')
+        sectors = _annotate_table(view['sectors'], 'industry_sectors')
+        # If the stored rows were parsed before status aliases (e.g. CTPR),
+        # re-read from the uploaded workbook so WTR/NTR shows.
+        if rows and not any(str(r.get('status', '')).strip() for r in rows):
+            entry = entries.get(('utpras', 'registered_programs'))
+            meta = get_dataset('utpras', 'registered_programs')
+            if entry and entry.workbook and meta:
+                try:
+                    with entry.workbook.open('rb') as workbook_file:
+                        rows = excel.read_rows(workbook_file, meta.get('columns', []))
+                except Exception:
+                    rows = rows
+                if rows:
+                    view['dataset']['rows'] = rows
+                    can_show_rows = view['dataset']['can_edit'] or view['dataset'].get('public_preview')
+                    source_rows = rows if can_show_rows else []
+                    view['dataset']['table_rows'] = [_row_cells(row, view['dataset']['columns']) for row in source_rows]
+                    view['dataset']['total_rows'] = len(source_rows)
+        # counts / normalize status display (WTR or NTR)
+        total = len(rows)
+        wtr = 0
+        ntr = 0
+        for index, row in enumerate(rows):
+            raw = str(row.get('status', '')).strip()
+            status = raw.upper()
+            normalized = raw
+            if status == 'WTR' or 'WITH TRAINING REGULATION' in status:
+                normalized = 'WTR'
+                wtr += 1
+            elif status == 'NTR' or 'NO TRAINING REGULATION' in status:
+                normalized = 'NTR'
+                ntr += 1
+            if index < len(view['dataset']['table_rows']):
+                for cell in view['dataset']['table_rows'][index]:
+                    if cell.get('key') == 'status':
+                        cell['value'] = normalized
+        view['stats'][0]['value'] = str(total)
+        view['stats'][1]['value'] = str(wtr)
+        view['stats'][2]['value'] = str(ntr)
+
+        # Program status chart (WTR/NTR).
+        chart_total = wtr + ntr
+        chart_items = []
+        if chart_total > 0:
+            for label, value, color in [('WTR', wtr, '#4169e1'), ('NTR', ntr, '#9cb6f5')]:
+                pct = (value / chart_total * 100)
+                chart_items.append({
+                    'label': label,
+                    'count_display': str(value),
+                    'percent': round(pct, 1),
+                    'percent_display': str(int(pct)) if float(f"{pct:.1f}") == int(pct) else f"{pct:.1f}",
+                    'width': f"{pct:.2f}",
+                    'color': color,
+                })
+        view['program_chart'] = {
+            'items': chart_items,
+            'total': str(chart_total),
+        }
+
+        view['dataset']['table_preview_rows'] = view['dataset']['table_rows'][:10]
+
+        # Sector chart (preview respects permissions).
+        sector_rows = view['sectors']['rows'] if (view['sectors']['can_edit'] or view['sectors'].get('public_preview')) else []
+        chart_rows = []
+        chart_total = 0
+        palette = ['#4169e1', '#5b8def', '#2f55c8', '#7ea3f2', '#1f3f99', '#89b5ff', '#3557b8', '#6a93ea', '#274aab', '#9ac0ff', '#4b73d6', '#b2cfff']
+        for row in sector_rows:
+            name = str(row.get('sector', '')).strip()
+            value = _number(row.get('programs'))
+            if not name or value is None or value <= 0:
+                continue
+            chart_rows.append({'label': name, 'value': value})
+            chart_total += value
+        start = 0.0
+        for i, item in enumerate(chart_rows):
+            pct = (item['value'] / chart_total * 100) if chart_total else 0
+            item['percent'] = round(pct, 1)
+            item['percent_display'] = str(int(item['percent'])) if float(item['percent']).is_integer() else f"{item['percent']:.1f}"
+            item['count_display'] = str(int(item['value'])) if float(item['value']).is_integer() else str(item['value'])
+            item['color'] = palette[i % len(palette)]
+            item['start'] = round(start, 4)
+            item['end'] = round(start + pct, 4)
+            start += pct
+        view['sectors']['chart_items'] = chart_rows
+        view['sectors']['chart_total'] = str(int(chart_total)) if chart_total and float(chart_total).is_integer() else (str(chart_total) if chart_total else '0')
+        view['sectors']['chart_style'] = 'background: conic-gradient(' + ', '.join(
+            f"{item['color']} {item['start']:.2f}% {item['end']:.2f}%" for item in chart_rows
+        ) + ');' if chart_rows else ''
+    elif active_tab == 'mcc-rpl':
+        rows = _annotate_table(view['dataset'], 'mcc_rpl')
+        meta = get_dataset('utpras', 'mcc_rpl')
+        entry = entries.get(('utpras', 'mcc_rpl'))
+        expected_keys = [c['key'] for c in (meta.get('columns', []) if meta else [])]
+        if rows and entry and entry.workbook and meta and any(k not in rows[0] for k in expected_keys):
+            try:
+                with entry.workbook.open('rb') as workbook_file:
+                    rows = excel.read_rows(workbook_file, meta.get('columns', []))
+            except Exception:
+                rows = rows
+            else:
+                view['dataset']['rows'] = rows
+                can_show_rows = view['dataset']['can_edit'] or view['dataset'].get('public_preview')
+                source_rows = rows if can_show_rows else []
+                view['dataset']['table_rows'] = [_row_cells(row, view['dataset']['columns']) for row in source_rows]
+                view['dataset']['total_rows'] = len(source_rows)
+
+        total = len(rows)
+        mcc = 0
+        rpl = 0
+        for index, row in enumerate(rows):
+            raw = str(row.get('certificate_status', '') or row.get('status', '') or row.get('programs', '')).strip()
+            status = raw.upper()
+            normalized = raw
+            if 'MCC' in status:
+                normalized = 'MCC'
+                mcc += 1
+            elif 'RPL' in status:
+                normalized = 'RPL'
+                rpl += 1
+            if index < len(view['dataset']['table_rows']):
+                for cell in view['dataset']['table_rows'][index]:
+                    if cell.get('key') in ('certificate_status', 'status'):
+                        cell['value'] = normalized
+        view['stats'][0]['value'] = str(total)
+        view['stats'][1]['value'] = str(mcc)
+        view['stats'][2]['value'] = str(rpl)
+
+        chart_total = mcc + rpl
+        chart_items = []
+        if chart_total > 0:
+            for label, value, color in [('MCC', mcc, '#4169e1'), ('RPL', rpl, '#9cb6f5')]:
+                pct = (value / chart_total * 100)
+                chart_items.append({
+                    'label': label,
+                    'count_display': str(value),
+                    'percent': round(pct, 1),
+                    'percent_display': str(int(pct)) if float(f"{pct:.1f}") == int(pct) else f"{pct:.1f}",
+                    'width': f"{pct:.2f}",
+                    'color': color,
+                })
+        view['program_chart'] = {'items': chart_items, 'total': str(chart_total)}
+        view['dataset']['table_preview_rows'] = view['dataset']['table_rows'][:10]
+    elif active_tab == 'registered-diploma':
+        rows = _annotate_table(view['dataset'], 'registered_diploma')
+        meta = get_dataset('utpras', 'registered_diploma')
+        entry = entries.get(('utpras', 'registered_diploma'))
+        expected_keys = [c['key'] for c in (meta.get('columns', []) if meta else [])]
+        if rows and entry and entry.workbook and meta and any(k not in rows[0] for k in expected_keys):
+            try:
+                with entry.workbook.open('rb') as workbook_file:
+                    rows = excel.read_rows(workbook_file, meta.get('columns', []))
+            except Exception:
+                rows = rows
+            else:
+                view['dataset']['rows'] = rows
+                can_show_rows = view['dataset']['can_edit'] or view['dataset'].get('public_preview')
+                source_rows = rows if can_show_rows else []
+                view['dataset']['table_rows'] = [_row_cells(row, view['dataset']['columns']) for row in source_rows]
+                view['dataset']['total_rows'] = len(source_rows)
+        view['count']['value'] = str(len(rows))
+
+    return render(request, 'pages/utpras.html', {'utpras': data, 'active_tab': active_tab, 'active_view': view})
+
+
+def compliance_audit(request, tab=None):
+    """Render the Compliance Audit workspace; each dataset tab has its own URL."""
+    data = deepcopy(COMPLIANCE_AUDIT)
+    active_tab = tab or data['default_tab']
+    entries = entry_map()
+    editable = permissions.staff_office_keys(request.user)
+
+    def _number(text):
+        try:
+            return float(str(text).replace(',', '').strip())
+        except (TypeError, ValueError):
+            return None
+
+    can_edit_tab = active_tab in editable
+    data['section']['badge'] = 'Editable' if can_edit_tab else 'Restricted'
+    data['section']['icon'] = (
+        'fa-pen-to-square' if can_edit_tab else 'fa-shield-halved'
+    )
+
+    office_key = active_tab
+    if office_key == 'assessment':
+        cards = data['assessment']
+    else:
+        cards = {
+            'coverage': data['coverage'],
+            'count': data['count'],
+            'dataset': data['dataset'],
+            'distribution': data['distribution'],
+        }
+
+    for key in ('coverage', 'count', 'dataset', 'distribution'):
+        meta = get_dataset(office_key, key)
+        card = cards[key]
+        card['columns'] = meta.get('columns', []) if meta else []
+        _annotate(
+            card,
+            entries,
+            editable,
+            request,
+            office_key,
+            key,
+            None if card['columns'] else 'value',
+        )
+        can_show_rows = card['can_edit'] or card.get('public_preview')
+        source_rows = card['rows'] if can_show_rows else []
+        card['table_rows'] = [
+            _row_cells(row, card['columns']) for row in source_rows
+        ]
+        card['total_rows'] = len(source_rows)
+
+    count = cards['count']
+    dataset = cards['dataset']
+    dataset_has_data = bool(dataset['total_rows'])
+    if (dataset['can_edit'] or dataset.get('public_preview')) and dataset_has_data:
+        count['value'] = str(dataset['total_rows'])
+    elif dataset['can_edit'] or dataset.get('public_preview'):
+        count['value'] = '0'
+
+    distribution = cards['distribution']
+    dist_rows = []
+    dist_total = 0
+    can_show_dist = distribution['can_edit'] or distribution.get('public_preview')
+    source_dist_rows = distribution['rows']
+    # UTPRAS/Assessment use one uploaded workbook (dataset). Derive distribution from dataset rows.
+    if office_key in ('utpras', 'assessment'):
+        if dataset_has_data and can_show_dist:
+            source_dist_rows = [
+                {'year': row.get('year', ''), 'count': row.get('qualification', row.get('program', ''))}
+                for row in dataset['rows']
+            ]
+        else:
+            source_dist_rows = []
+    if can_show_dist:
+        numeric_rows = []
+        grouped = {}
+        order = []
+        for row in source_dist_rows:
+            year = str(row.get('year', '')).strip()
+            if not year:
+                continue
+            value = _number(row.get('count'))
+            if value is not None:
+                numeric_rows.append((year, value))
+                continue
+            name = str(row.get('count', '')).strip()
+            if name:
+                if year not in grouped:
+                    grouped[year] = 0
+                    order.append(year)
+                grouped[year] += 1
+
+        rows_to_use = numeric_rows
+        if not rows_to_use and grouped:
+            rows_to_use = [(year, grouped[year]) for year in order]
+
+        for year, value in rows_to_use:
+            dist_total += value
+            dist_rows.append({
+                'year': year or '—',
+                'count': value,
+                'count_display': str(int(value)) if float(value).is_integer() else str(value),
+            })
+    for row in dist_rows:
+        percent = (row['count'] / dist_total * 100) if dist_total else 0
+        row['percent'] = round(percent, 1)
+        row['percent_display'] = (
+            str(int(row['percent'])) if float(row['percent']).is_integer() else f"{row['percent']:.1f}"
+        )
+        row['width'] = f"{percent:.2f}"
+        row['share_label'] = f"{row['count_display']} of {str(int(dist_total)) if dist_total and float(dist_total).is_integer() else str(dist_total)}"
+
+    top_row = max(dist_rows, key=lambda item: item['count']) if dist_rows else None
+    distribution['bars'] = dist_rows
+    distribution['bar_total'] = (
+        str(int(dist_total)) if dist_total and float(dist_total).is_integer() else (str(dist_total) if dist_total else '0')
+    )
+    distribution['bar_year_count'] = len(dist_rows)
+    distribution['top_year'] = top_row['year'] if top_row else '—'
+    distribution['top_count'] = top_row['count_display'] if top_row else '0'
+    distribution['top_percent'] = top_row['percent_display'] if top_row else '0'
+    distribution['has_bars'] = bool(dist_rows)
+
+    # Expose active tab cards under the same keys the template expects.
+    data['coverage'] = cards['coverage']
+    data['count'] = cards['count']
+    data['dataset'] = cards['dataset']
+    data['distribution'] = cards['distribution']
+
+    return render(
+        request,
+        'pages/compliance_audit.html',
+        {'compliance_audit': data, 'active_tab': active_tab},
+    )
+
+
+def startup(request):
+    """Render the startup/landing page."""
+    return render(request, 'pages/startup.html')
+
+
+def learn_more(request):
+    """Render the Learn More / About RTC page."""
+    return render(request, 'pages/learn_more.html')
+
+
+@login_required
+def dataset_edit(request, office_key, dataset_key):
+    """Download/upload the Excel workbook that backs one office dataset."""
+    meta = get_dataset(office_key, dataset_key)
+    if meta is None:
+        raise Http404('Unknown dataset')
+
+    office = Office.objects.filter(key=office_key).first()
+    if office is None:
+        raise Http404('Unknown office')
+
+    if not permissions.can_edit_office(request.user, office_key):
+        raise PermissionDenied
+
+    entry = DatasetEntry.objects.filter(
+        office=office,
+        key=dataset_key,
+    ).first()
+
+    next_url = request.POST.get('next') or request.GET.get('next') or ''
+    next_allowed = bool(next_url) and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+    )
+
+    field_values = {
+        row.get('key'): row.get('value', '')
+        for row in (entry.rows if entry else [])
+        if row.get('key')
+    }
+
+    def _workbook_sheet_names(current_entry):
+        if not current_entry or not current_entry.workbook:
+            return []
+        try:
+            from openpyxl import load_workbook
+            with current_entry.workbook.open('rb') as workbook_file:
+                wb = load_workbook(workbook_file, read_only=False, data_only=False)
+            return list(wb.sheetnames)
+        except Exception:
+            return []
+
+    if request.method == 'POST' and request.POST.get('action') == 'remove_workbook':
+        if entry is None:
+            entry = DatasetEntry(office=office, key=dataset_key)
+        if entry.workbook:
+            entry.workbook.delete(save=False)
+        entry.workbook = None
+        entry.workbook_name = ''
+        entry.value = ''
+        entry.rows = []
+        entry.note = ''
+        entry.updated_by = request.user
+        entry.save()
+        return redirect(next_url if next_allowed else 'home')
+
+    if request.method == 'POST' and request.POST.get('action') == 'remove_sheet':
+        sheet_name = (request.POST.get('sheet_name') or '').strip()
+        if not entry or not entry.workbook:
+            form = DatasetWorkbookForm(
+                initial={'note': entry.note if entry else ''},
+                columns=meta.get('columns'),
+                fields=meta.get('fields'),
+                field_values=field_values,
+            )
+            form.add_error(None, 'No uploaded workbook to remove a worksheet from.')
+        elif not sheet_name:
+            form = DatasetWorkbookForm(
+                initial={'note': entry.note if entry else ''},
+                columns=meta.get('columns'),
+                fields=meta.get('fields'),
+                field_values=field_values,
+            )
+            form.add_error(None, 'Select a worksheet to remove.')
+        else:
+            try:
+                from io import BytesIO
+                from openpyxl import load_workbook
+                with entry.workbook.open('rb') as workbook_file:
+                    wb = load_workbook(workbook_file)
+                if sheet_name not in wb.sheetnames:
+                    raise ValueError('Selected worksheet was not found in the workbook.')
+                if len(wb.sheetnames) <= 1:
+                    raise ValueError('Cannot remove the last worksheet. Remove the workbook instead.')
+                wb.remove(wb[sheet_name])
+                buffer = BytesIO()
+                wb.save(buffer)
+                buffer.seek(0)
+
+                # Re-parse remaining workbook using existing dataset rules.
+                parsed_rows = []
+                parsed_value = ''
+                parsed_fields = {}
+                columns = meta.get('columns')
+                fields = meta.get('fields')
+                if columns:
+                    parsed_rows = excel.read_rows(buffer, columns)
+                elif fields:
+                    parsed_fields = excel.read_fields(buffer, fields, fallback=field_values)
+                else:
+                    parsed_value = excel.read_value(buffer)
+                buffer.seek(0)
+
+                if entry.workbook:
+                    entry.workbook.delete(save=False)
+                from django.core.files.base import ContentFile
+                filename = Path(entry.workbook_name or excel.workbook_filename(office_key, dataset_key)).name
+                entry.workbook.save(filename, ContentFile(buffer.read()), save=False)
+                entry.workbook_name = filename
+                if columns:
+                    entry.value = ''
+                    entry.rows = parsed_rows
+                elif fields:
+                    entry.value = ''
+                    entry.rows = [
+                        {'key': field['key'], 'label': field['label'], 'value': parsed_fields.get(field['key'], '')}
+                        for field in fields
+                    ]
+                else:
+                    entry.rows = []
+                    entry.value = parsed_value
+                entry.updated_by = request.user
+                entry.save()
+                return redirect(next_url if next_allowed else 'home')
+            except Exception as exc:
+                form = DatasetWorkbookForm(
+                    initial={'note': entry.note if entry else ''},
+                    columns=meta.get('columns'),
+                    fields=meta.get('fields'),
+                    field_values=field_values,
+                )
+                form.add_error(None, f'Could not remove worksheet: {exc}')
+        # fall through to render with form errors
+        return render(
+            request,
+            'pages/dataset_edit.html',
+            {
+                'office': office,
+                'dataset': meta,
+                'entry': entry,
+                'form': form,
+                'next': next_url if next_allowed else '',
+                'back_url': next_url if next_allowed else reverse('home'),
+                'workbook_url': reverse('dataset_workbook', args=[office_key, dataset_key]),
+                'workbook_sheets': _workbook_sheet_names(entry),
+            },
+        )
+
+    if request.method == 'POST':
+        form = DatasetWorkbookForm(
+            request.POST,
+            request.FILES,
+            columns=meta.get('columns'),
+            fields=meta.get('fields'),
+            field_values=field_values,
+        )
+        if form.is_valid():
+            workbook = form.cleaned_data['workbook']
+            if entry is None:
+                entry = DatasetEntry(office=office, key=dataset_key)
+            if entry.workbook:
+                entry.workbook.delete(save=False)
+            entry.workbook = workbook
+            entry.workbook_name = Path(workbook.name).name
+            if meta.get('columns'):
+                entry.value = ''
+                entry.rows = form.parsed_rows
+            elif meta.get('fields'):
+                entry.value = ''
+                entry.rows = [
+                    {
+                        'key': field['key'],
+                        'label': field['label'],
+                        'value': form.parsed_fields.get(field['key'], ''),
+                    }
+                    for field in meta['fields']
+                ]
+            else:
+                entry.rows = []
+                entry.value = form.parsed_value
+            entry.note = form.cleaned_data['note']
+            entry.updated_by = request.user
+            entry.save()
+            return redirect(next_url if next_allowed else 'home')
+    else:
+        form = DatasetWorkbookForm(
+            initial={'note': entry.note if entry else ''},
+            columns=meta.get('columns'),
+            fields=meta.get('fields'),
+            field_values=field_values,
+        )
+
+    workbook_sheets = _workbook_sheet_names(entry)
+    return render(
+        request,
+        'pages/dataset_edit.html',
+        {
+            'office': office,
+            'dataset': meta,
+            'entry': entry,
+            'form': form,
+            'next': next_url if next_allowed else '',
+            'back_url': next_url if next_allowed else reverse('home'),
+            'workbook_url': reverse(
+                'dataset_workbook',
+                args=[office_key, dataset_key],
+            ),
+            'workbook_sheets': workbook_sheets,
+        },
+    )
+
+
+@login_required
+def dataset_workbook(request, office_key, dataset_key):
+    """Download the current workbook, or a template when none is uploaded."""
+    meta = get_dataset(office_key, dataset_key)
+    if meta is None:
+        raise Http404('Unknown dataset')
+
+    office = Office.objects.filter(key=office_key).first()
+    if office is None:
+        raise Http404('Unknown office')
+
+    if not permissions.can_edit_office(request.user, office_key):
+        raise PermissionDenied
+
+    entry = DatasetEntry.objects.filter(office=office, key=dataset_key).first()
+
+    if entry and entry.workbook:
+        filename = (
+            Path(entry.workbook_name).name
+            if entry.workbook_name
+            else excel.workbook_filename(office_key, dataset_key)
+        )
+        return FileResponse(
+            entry.workbook.open('rb'),
+            content_type=excel.XLSX_CONTENT_TYPE,
+            as_attachment=True,
+            filename=filename,
+        )
+
+    field_values = {
+        row.get('key'): row.get('value', '')
+        for row in (entry.rows if entry else [])
+        if row.get('key')
+    }
+    template = excel.build_template(
+        office,
+        meta,
+        value=entry.value if entry else '',
+        rows=entry.rows if entry else [],
+        fields=field_values,
+    )
+    return FileResponse(
+        template,
+        content_type=excel.XLSX_CONTENT_TYPE,
+        as_attachment=True,
+        filename=excel.workbook_filename(
+            office_key,
+            dataset_key,
+            suffix='-template',
+        ),
+    )
+
+
+@login_required
+def staff_list(request):
+    """List staff accounts; administrators only."""
+    if not permissions.can_manage_staff(request.user):
+        raise PermissionDenied
+
+    staff = (
+        StaffProfile.objects.select_related('user')
+        .prefetch_related('offices')
+        .order_by('user__username')
+    )
+    return render(request, 'pages/staff_list.html', {'staff': staff})
+
+
+@login_required
+def staff_create(request):
+    """Create a staff account and assign its offices; administrators only."""
+    if not permissions.can_manage_staff(request.user):
+        raise PermissionDenied
+
+    if request.method == 'POST':
+        form = StaffCreateForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            profile = StaffProfile.objects.create(user=user)
+            profile.offices.set(form.cleaned_data['offices'])
+            return redirect('staff_list')
+    else:
+        form = StaffCreateForm()
+
+    return render(request, 'pages/staff_form.html', {'form': form})

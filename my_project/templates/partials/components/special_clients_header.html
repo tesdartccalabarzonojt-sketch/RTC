@@ -1,0 +1,22 @@
+<header class="site-header special-clients-header">
+    <a class="brand" href="{% url 'startup' %}" aria-label="Back to the start page">
+        {% include "partials/components/brand_logo.html" %}
+        <span class="brand-copy">
+            <span class="brand-kicker">TESDA</span>
+            <span class="brand-name">Regional Training Center</span>
+            <span class="brand-region">Calabarzon</span>
+        </span>
+    </a>
+
+    <div class="header-meta">
+        <span class="status-pill">
+            <i class="fas fa-user-shield" aria-hidden="true"></i>
+            Special Clients
+        </span>
+        {% include "partials/components/account_login.html" %}
+        <a class="icon-btn" href="{% url 'registrar' %}" title="Back to Programs" aria-label="Back to Programs">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+        </a>
+        {% include "partials/components/account_menu.html" %}
+    </div>
+</header>

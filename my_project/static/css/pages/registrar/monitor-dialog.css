@@ -1,0 +1,127 @@
+/* ===== FULL RECORDS DIALOG ===== */
+.monitor-dialog {
+    width: min(1040px, calc(100vw - 32px));
+    max-height: 88vh;
+    margin: auto;
+    padding: 0;
+    border: none;
+    border-radius: var(--card-radius);
+    background: transparent;
+    color: var(--ink);
+}
+
+.monitor-dialog::backdrop {
+    background: rgba(5, 11, 44, 0.74);
+    backdrop-filter: blur(6px);
+}
+
+.monitor-dialog__panel {
+    display: flex;
+    flex-direction: column;
+    max-height: 88vh;
+    border-radius: var(--card-radius);
+    border: 1px solid var(--line);
+    background: var(--white);
+    box-shadow:
+        0 40px 90px rgba(3, 8, 30, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    overflow: hidden;
+}
+
+.monitor-dialog__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 22px 16px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(140deg, var(--white), var(--paper));
+}
+
+.monitor-dialog__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.monitor-dialog__eyebrow {
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+
+.monitor-dialog__title {
+    font-size: 1.02rem;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--ink-strong);
+}
+
+.monitor-dialog__count {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--royal-600);
+}
+
+.monitor-dialog__close {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink-muted);
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition:
+        background 0.25s ease,
+        color 0.25s ease;
+}
+
+.monitor-dialog__close:hover {
+    background: var(--royal-100);
+    color: var(--royal-700);
+}
+
+.monitor-dialog__close:focus-visible {
+    outline: 2px solid var(--royal-700);
+    outline-offset: 3px;
+}
+
+.monitor-dialog__body {
+    overflow: auto;
+    padding: 0 0 10px;
+}
+
+.monitor-dialog__body .monitor-table {
+    min-width: 680px;
+    font-size: 0.74rem;
+}
+
+.monitor-dialog__body .monitor-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+@media (max-width: 720px) {
+    .monitor-dialog {
+        width: calc(100vw - 16px);
+    }
+
+    .monitor-dialog__panel {
+        max-height: 90vh;
+    }
+
+    .monitor-dialog__header {
+        padding: 16px 16px 12px;
+    }
+}

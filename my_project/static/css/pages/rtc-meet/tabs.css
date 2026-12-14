@@ -1,0 +1,63 @@
+/* ===== SECTION TABS ===== */
+.rtc-meet-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(14px);
+}
+
+.rtc-meet-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 16px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+        background 0.25s ease,
+        color 0.25s ease,
+        transform 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.rtc-meet-tab i {
+    font-size: 0.82rem;
+    color: var(--royal-500);
+    transition: color 0.25s ease;
+}
+
+.rtc-meet-tab:hover {
+    background: var(--paper-soft);
+    color: var(--royal-700);
+    transform: translateY(-1px);
+}
+
+.rtc-meet-tab:focus-visible {
+    outline: 2px solid var(--royal-500);
+    outline-offset: 2px;
+}
+
+.rtc-meet-tab.is-active,
+.rtc-meet-tab.is-active:hover {
+    background: linear-gradient(135deg, var(--royal-600), var(--royal-400));
+    border-color: transparent;
+    color: var(--white);
+    box-shadow: var(--shadow-blue);
+    transform: none;
+}
+
+.rtc-meet-tab.is-active i {
+    color: var(--white);
+}

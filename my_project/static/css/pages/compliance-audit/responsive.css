@@ -36,6 +36,11 @@
         padding-bottom: 14px;
     }
 
+    .audit-board__actions {
+        justify-content: flex-start;
+        width: 100%;
+    }
+
     .audit-board__middle {
         gap: 14px;
     }

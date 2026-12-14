@@ -19,15 +19,17 @@
             <section class="auth-card auth-card--wide auth-card--editor" aria-labelledby="edit-title">
                 <span class="auth-eyebrow">{{ office.name }}</span>
                 <h1 class="auth-title" id="edit-title">{{ dataset.label }}</h1>
-                <p class="auth-lead">Use an Excel workbook to update this dataset. Download, edit in Excel, then upload the saved file.</p>
+                <p class="auth-lead">Update this dataset with an Excel workbook or a connected Google Sheet. Changes appear on the workspace pages.</p>
 
                 <div class="editor-panel">
                     <div class="editor-panel__head">
                         <div>
-                            <p class="editor-panel__label">Current workbook</p>
+                            <p class="editor-panel__label">Current data source</p>
                             <h2 class="editor-panel__title">
                                 {% if entry.workbook %}
                                     {{ entry.workbook_name|default:"Uploaded workbook" }}
+                                {% elif entry.sheet_url %}
+                                    Connected Google Sheet
                                 {% else %}
                                     No workbook uploaded yet
                                 {% endif %}
@@ -46,10 +48,12 @@
                                 {% endif %}
                             </p>
                         </div>
-                        <a class="workbook-download" href="{{ workbook_url }}">
-                            <i class="fas fa-download" aria-hidden="true"></i>
-                            {% if entry.workbook %}Download workbook{% else %}Download template{% endif %}
-                        </a>
+                        {% if entry.workbook %}
+                            <a class="workbook-download" href="{{ workbook_url }}">
+                                <i class="fas fa-download" aria-hidden="true"></i>
+                                Download workbook
+                            </a>
+                        {% endif %}
                     </div>
 
                     {% if dataset.columns %}
@@ -70,6 +74,88 @@
                                 {% endfor %}
                             </div>
                         </div>
+                    {% endif %}
+                </div>
+
+                <div class="editor-sheet{% if entry.sheet_url %} editor-sheet--linked{% endif %}">
+                    <div class="editor-sheet__head">
+                        <div class="editor-sheet__copy">
+                            <p class="editor-panel__label">Google Sheet</p>
+                            <h2 class="editor-sheet__title">
+                                {% if entry.sheet_url %}
+                                    Connected to Google Sheets
+                                {% else %}
+                                    Connect a Google Sheet
+                                {% endif %}
+                            </h2>
+                            {% if entry.sheet_url %}
+                                <p class="editor-sheet__meta">
+                                    <a class="editor-sheet__link" href="{{ entry.sheet_url }}" target="_blank" rel="noopener noreferrer">
+                                        <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                                        Open source sheet
+                                    </a>
+                                    {% if entry.sheet_synced_at %}
+                                        <span class="editor-sheet__badge">
+                                            <i class="fas fa-circle-check" aria-hidden="true"></i>
+                                            Synced {{ entry.sheet_synced_at|date:"M j, Y H:i" }}
+                                        </span>
+                                    {% endif %}
+                                    {% if entry.sheet_tab %}
+                                        <span class="editor-sheet__badge">
+                                            <i class="fas fa-table-columns" aria-hidden="true"></i>
+                                            Worksheet: {{ entry.sheet_tab }}
+                                        </span>
+                                    {% endif %}
+                                </p>
+                            {% else %}
+                                <p class="editor-sheet__text">
+                                    Paste a Google Sheets link shared as <strong>Anyone with the link</strong> (Viewer) or published to the web. Every worksheet is downloaded, so each dataset can read its own tab. The sheet data replaces this dataset's saved values and shows on every page.
+                                </p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <form class="editor-sheet__form" method="post" action="">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ next }}">
+                        <input type="hidden" name="action" value="sync_sheet">
+
+                        <div class="editor-sheet__fields">
+                            <div class="editor-sheet__field">
+                                <label for="{{ sheet_form.sheet_url.id_for_label }}">{{ sheet_form.sheet_url.label }}</label>
+                                {{ sheet_form.sheet_url }}
+                                <span class="editor-sheet__hint">Example: <code>https://docs.google.com/spreadsheets/d/.../edit#gid=0</code>. One sheet link per dataset.</span>
+                                {{ sheet_form.sheet_url.errors }}
+                            </div>
+
+                            <div class="editor-sheet__field">
+                                <label for="{{ sheet_form.sheet_tab.id_for_label }}">{{ sheet_form.sheet_tab.label }}</label>
+                                {{ sheet_form.sheet_tab }}
+                                <span class="editor-sheet__hint" id="id_sheet_tab_helptext">{{ sheet_form.sheet_tab.help_text }} Leave blank to use the worksheet whose headers match this dataset.</span>
+                                {{ sheet_form.sheet_tab.errors }}
+                            </div>
+                        </div>
+
+                        <div class="editor-sheet__actions">
+                            <button class="auth-submit auth-submit--sheet" type="submit">
+                                <i class="fas fa-arrows-rotate" aria-hidden="true"></i>
+                                {% if entry.sheet_url %}Sync now{% else %}Connect &amp; sync{% endif %}
+                            </button>
+                            {% if entry.sheet_url %}
+                                <button class="workbook-remove-btn workbook-remove-btn--secondary" type="submit" form="sheet-disconnect-form">
+                                    <i class="fas fa-link-slash" aria-hidden="true"></i>
+                                    Disconnect
+                                </button>
+                            {% endif %}
+                        </div>
+                    </form>
+
+                    {% if entry.sheet_url %}
+                        <form id="sheet-disconnect-form" method="post" action="" onsubmit="return confirm('Disconnect this Google Sheet? The synced data will be removed.');">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ next }}">
+                            <input type="hidden" name="action" value="disconnect_sheet">
+                        </form>
                     {% endif %}
                 </div>
 
@@ -144,7 +230,7 @@
                                         </button>
                                     </form>
                                     {% if workbook_sheets|length <= 1 %}
-                                        <p class="workbook-danger__hint">Only one worksheet exists. Use ?Remove workbook? if you need to clear it.</p>
+                                        <p class="workbook-danger__hint">Only one worksheet exists. Use the Remove workbook action if you need to clear it.</p>
                                     {% endif %}
                                 </div>
                             {% endif %}

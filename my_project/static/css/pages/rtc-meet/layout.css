@@ -1,0 +1,59 @@
+/* ===== PAGE ===== */
+body.page-rtc-meet {
+    overflow-x: hidden;
+    overflow-y: auto;
+    height: auto;
+    width: 100%;
+    min-height: 100vh;
+    background: var(--royal-950);
+}
+
+body.page-rtc-meet.rtc-meet-modal-open {
+    overflow: hidden;
+}
+
+.rtc-meet-shell {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    width: min(1240px, calc(100% - 64px));
+    min-height: 100vh;
+    margin-inline: auto;
+    padding-bottom: 128px;
+}
+
+.rtc-meet-header {
+    flex-shrink: 0;
+}
+
+.rtc-meet-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: clamp(24px, 3.4vh, 36px);
+    padding: clamp(26px, 4.6vh, 44px) 0 0;
+}
+
+.rtc-meet-workbench {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    animation: rtcMeetRise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards;
+}
+
+@keyframes rtcMeetRise {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+}
+
+.rtc-meet-view {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+}

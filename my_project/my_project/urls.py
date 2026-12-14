@@ -25,6 +25,7 @@ urlpatterns = [
     path('', views.startup, name='startup'),
     path('learn-more/', views.learn_more, name='learn_more'),
     path('dashboard/', views.home, name='home'),
+    path('workspace/sheet-status/', views.sheet_status, name='sheet_status'),
     path('registrar/', views.registrar, name='registrar'),
     path(
         'registrar/special-clients/',
@@ -35,6 +36,13 @@ urlpatterns = [
     path('utpras/mcc-rpl/', views.utpras, {'tab': 'mcc-rpl'}, name='utpras_mcc_rpl'),
     path('utpras/registered-diploma/', views.utpras, {'tab': 'registered-diploma'}, name='utpras_registered_diploma'),
     path('compliance-audit/', views.compliance_audit, name='compliance_audit'),
+    path(
+        'compliance-audit/edit/',
+        views.compliance_audit_edit,
+        name='compliance_audit_edit',
+    ),
+    path('rtc-meet/', views.rtc_meet, name='rtc_meet'),
+    path('rtc-meet/api/', views.rtc_meet_api, name='rtc_meet_api'),
     path(
         'compliance-audit/assessment/',
         views.compliance_audit,

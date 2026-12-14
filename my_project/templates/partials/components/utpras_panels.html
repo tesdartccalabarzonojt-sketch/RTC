@@ -28,32 +28,6 @@
                     </div>
                 {% endfor %}
             </div>
-            <div class="utpras-summary-card__chart">
-                <div class="utpras-summary-card__chart-head">
-                    <div>
-                        <p class="utpras-summary-card__chart-eyebrow">Status breakdown</p>
-                        <h3 class="utpras-summary-card__chart-title">{% if active_tab == 'mcc-rpl' %}MCC / RPL distribution{% else %}Program status distribution{% endif %}</h3>
-                    </div>
-                    <span class="utpras-summary-card__chart-total">{{ active_view.program_chart.total }} total</span>
-                </div>
-                {% if active_view.program_chart.items %}
-                    <div class="program-bars" aria-label="Status distribution bar graph">
-                        {% for item in active_view.program_chart.items %}
-                            <div class="program-bar">
-                                <div class="program-bar__meta">
-                                    <span class="program-bar__label"><span class="program-bar__dot" style="background: {{ item.color }};"></span>{{ item.label }}</span>
-                                    <span class="program-bar__value">{{ item.count_display }} <small>({{ item.percent_display }}%)</small></span>
-                                </div>
-                                <div class="program-bar__track" aria-hidden="true">
-                                    <span class="program-bar__fill" style="width: {{ item.width }}%; background: {{ item.color }};"></span>
-                                </div>
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% else %}
-                    <p class="audit-table__empty">No status data available.</p>
-                {% endif %}
-            </div>
         </article>
 
         <div class="utpras-grid">
@@ -236,41 +210,58 @@
 
     {% elif active_tab == 'registered-diploma' %}
         <div class="utpras-diploma-single">
-            <div class="utpras-block-head">
-                <h3 class="audit-column__title">{{ active_view.dataset.title }}</h3>
-                <span class="utpras-block-head__meta">Total: {{ active_view.count.value|default:"0" }} {{ active_view.count.unit }}</span>
-            </div>
-            <article class="audit-card">
-                {% if active_view.dataset.can_edit or active_view.dataset.can_preview %}
-                    <div class="audit-card__table-wrap">
-                        <div class="audit-card__table-head">
-                            <span class="audit-card__count">{{ active_view.dataset.total_rows }} record{{ active_view.dataset.total_rows|pluralize }}</span>
+            {% if active_view.dataset.can_edit or active_view.dataset.can_preview %}
+                <article class="utpras-summary-card utpras-summary-card--diploma" aria-label="Registered diploma summary">
+                    <div class="utpras-summary-card__stats utpras-summary-card__stats--single">
+                        <div class="utpras-summary-stat utpras-summary-stat--total">
+                            <div class="utpras-summary-stat__top">
+                                <span class="utpras-summary-stat__label">{{ active_view.count.title }}</span>
+                                <span class="utpras-summary-stat__icon" aria-hidden="true"><i class="fas fa-graduation-cap"></i></span>
+                            </div>
+                            <strong class="utpras-summary-stat__value">{{ active_view.count.value|default:"0" }}</strong>
+                            <span class="utpras-summary-stat__hint">{{ active_view.count.unit|capfirst }} registered in UTPRAS</span>
                             {% if active_view.dataset.can_edit %}
-                                <a class="edit-strip__btn" href="{{ active_view.dataset.edit_url }}">Edit <i class="fas fa-pen" aria-hidden="true"></i></a>
+                                <a class="edit-strip__btn utpras-summary-stat__edit" href="{{ active_view.dataset.edit_url }}">Edit <i class="fas fa-pen" aria-hidden="true"></i></a>
                             {% endif %}
                         </div>
-                        <div class="audit-card__table-scroll">
-                            <table class="audit-table">
-                                <thead><tr>{% for column in active_view.dataset.columns %}<th scope="col" title="{{ column.help }}">{{ column.label }}</th>{% endfor %}</tr></thead>
-                                <tbody>
-                                    {% for row in active_view.dataset.table_rows %}
-                                        <tr>{% for cell in row %}<td>{{ cell.value }}</td>{% endfor %}</tr>
-                                    {% empty %}
-                                        <tr><td class="audit-table__empty" colspan="{{ active_view.dataset.columns|length }}">No records uploaded yet.</td></tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
                     </div>
-                {% else %}
+                    <div class="utpras-diploma-chart">
+                        <div class="utpras-diploma-chart__head">
+                            <div>
+                                <p class="utpras-summary-card__chart-eyebrow">Distribution</p>
+                                <h3 class="utpras-diploma-chart__title">Registered diplomas by year</h3>
+                            </div>
+                            <span class="utpras-summary-card__chart-total">{{ active_view.diploma_chart.total }} total</span>
+                        </div>
+                        {% if active_view.diploma_chart.items %}
+                            <div class="program-bars" aria-label="Registered diplomas by year bar graph">
+                                {% for item in active_view.diploma_chart.items %}
+                                    <div class="program-bar">
+                                        <div class="program-bar__meta">
+                                            <span class="program-bar__label"><span class="program-bar__dot" style="background: {{ item.color }};"></span>{{ item.label }}</span>
+                                            <span class="program-bar__value">{{ item.count_display }} <small>({{ item.percent_display }}%)</small></span>
+                                        </div>
+                                        <div class="program-bar__track" aria-hidden="true">
+                                            <span class="program-bar__fill" style="width: {{ item.width }}%; background: {{ item.color }};"></span>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="audit-table__empty">No diploma records uploaded yet.</p>
+                        {% endif %}
+                    </div>
+                </article>
+            {% else %}
+                <article class="audit-card">
                     <div class="audit-card__panel">
                         <span class="audit-panel__icon"><i class="fas fa-lock" aria-hidden="true"></i></span>
                         <strong class="audit-panel__title">No dataset access</strong>
                         <span class="audit-panel__text">Insufficient permissions to the underlying data set.</span>
                         <button class="restricted__btn restricted__btn--ghost" type="button" data-dataset-title="{{ active_view.dataset.title }}" data-dataset-message="{{ active_view.dataset.detail }}">See details</button>
                     </div>
-                {% endif %}
-            </article>
+                </article>
+            {% endif %}
         </div>
 
     {% else %}

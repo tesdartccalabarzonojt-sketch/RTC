@@ -1,10 +1,10 @@
 /* ===== UTPRAS PAGE ===== */
 body.page-utpras .compliance-audit-shell { width: min(1560px, calc(100% - 48px)); }
 
-/* Summary (KPIs + status chart) */
+/* Summary (KPIs) */
 .utpras-summary-card {
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(340px, .9fr);
+    grid-template-columns: 1fr;
     gap: 20px;
     align-items: stretch;
     margin-bottom: 20px;
@@ -78,20 +78,6 @@ body.page-utpras .compliance-audit-shell { width: min(1560px, calc(100% - 48px))
     line-height: 1.45;
     color: var(--ink-muted);
 }
-.utpras-summary-card__chart {
-    padding: 20px 20px 18px;
-    border-radius: 20px;
-    border: 1px solid var(--line);
-    background: rgba(255,255,255,0.78);
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-.utpras-summary-card__chart-head {
-    display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
-    margin-bottom: 16px;
-}
 .utpras-summary-card__chart-eyebrow {
     margin: 0 0 5px;
     font-size: .62rem;
@@ -99,13 +85,6 @@ body.page-utpras .compliance-audit-shell { width: min(1560px, calc(100% - 48px))
     letter-spacing: .12em;
     text-transform: uppercase;
     color: var(--royal-700);
-}
-.utpras-summary-card__chart-title {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 800;
-    color: var(--ink-strong);
-    line-height: 1.25;
 }
 .utpras-summary-card__chart-total {
     display:inline-flex; align-items:center;
@@ -273,10 +252,37 @@ body.page-utpras .compliance-audit-shell { width: min(1560px, calc(100% - 48px))
 .utpras-diploma-single .audit-card { min-height: 0; }
 .utpras-diploma-single .audit-card__table-scroll { max-height: clamp(320px, 55vh, 640px); }
 
+/* Diploma summary (count + year chart) */
+.utpras-summary-card--diploma { grid-template-columns: minmax(0, .85fr) minmax(320px, 1.15fr); }
+.utpras-summary-card__stats--single { grid-template-columns: 1fr; }
+.utpras-summary-stat__edit { margin-top: 14px; }
+.utpras-diploma-chart {
+    padding: 20px 20px 18px;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.78);
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.utpras-diploma-chart__head {
+    display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    margin-bottom: 16px;
+}
+.utpras-diploma-chart__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--ink-strong);
+    line-height: 1.25;
+}
+
 /* Responsive */
 @media (max-width: 1200px) {
     .utpras-grid { grid-template-columns: 1fr; }
-    .utpras-summary-card { grid-template-columns: 1fr; }
+    .utpras-summary-card,
+    .utpras-summary-card--diploma { grid-template-columns: 1fr; }
 }
 @media (max-width: 900px) {
     .utpras-summary-card__stats { grid-template-columns: 1fr; }
@@ -286,7 +292,7 @@ body.page-utpras .compliance-audit-shell { width: min(1560px, calc(100% - 48px))
     .sector-chart { grid-template-columns: 1fr; }
     .sector-chart__visual { width: 170px; }
     .utpras-summary-card { padding: 16px; }
-    .utpras-summary-card__chart { padding: 14px; }
+    .utpras-diploma-chart { padding: 14px; }
 }
 
 /* Industry sectors: show 3 rows, scroll for the rest */

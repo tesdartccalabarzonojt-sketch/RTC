@@ -1,0 +1,45 @@
+<div class="intro-split{% if account.authenticated %} intro-split--solo{% endif %}">
+    <section class="section-intro rtc-meet-intro" aria-labelledby="rtc-meet-title">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'home' %}">Dashboard</a>
+            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+            <span aria-current="page">RTC-MEET</span>
+        </nav>
+
+        <p class="intro-eyebrow">Institutional meetings</p>
+
+        <div class="intro-heading">
+            <h1 class="intro-title" id="rtc-meet-title">RTC-MEET</h1>
+            {% if account.is_admin %}
+                <span class="intro-badge intro-badge--full" title="Administrators register meetings and approve them">
+                    <i class="fas fa-user-shield" aria-hidden="true"></i>
+                    Administrator access
+                </span>
+            {% elif account.role == 'Staff' %}
+                <span class="intro-badge intro-badge--office" title="Staff accounts register meetings and update action items">
+                    <i class="fas fa-pen-to-square" aria-hidden="true"></i>
+                    Staff access
+                </span>
+            {% elif account.authenticated %}
+                <span class="intro-badge intro-badge--preview" title="This account is not assigned an RTC staff role">
+                    <i class="fas fa-lock" aria-hidden="true"></i>
+                    Read-only
+                </span>
+            {% else %}
+                <span class="intro-badge intro-badge--preview" title="Sign in to register meetings and action items">
+                    <i class="fas fa-lock" aria-hidden="true"></i>
+                    Preview mode
+                </span>
+            {% endif %}
+        </div>
+
+        <p class="intro-text">
+            Register institutional meetings, track commitments in the action register, and
+            review governance summaries across RTC-CALABARZON.
+        </p>
+    </section>
+
+    {% if not account.authenticated %}
+        {% include "partials/components/access_summary.html" with access=rtc_meet_access %}
+    {% endif %}
+</div>

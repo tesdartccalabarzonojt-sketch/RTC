@@ -61,3 +61,9 @@ def can_edit_office(user, office_key):
 def can_manage_staff(user):
     """Only administrators may create or list staff accounts."""
     return is_admin(user)
+
+
+def can_register_meetings(user):
+    """Administrators and staff accounts may record RTC-MEET entries."""
+    return is_admin(user) or is_staff(user)
+

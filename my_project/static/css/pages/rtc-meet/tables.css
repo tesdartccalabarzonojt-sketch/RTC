@@ -1,0 +1,182 @@
+/* ===== TOOLBAR ===== */
+.rtc-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    align-items: center;
+}
+
+.rtc-toolbar__search {
+    flex: 1 1 260px;
+    max-width: 360px;
+}
+
+.rtc-toolbar__select {
+    min-width: 158px;
+}
+
+/* ===== TABLES ===== */
+.rtc-table-wrap {
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: var(--white);
+    overflow: auto;
+    max-width: 100%;
+}
+
+.rtc-table {
+    width: 100%;
+    min-width: 780px;
+    border-collapse: collapse;
+}
+
+.rtc-table th,
+.rtc-table td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.8rem;
+    line-height: 1.45;
+    text-align: left;
+    vertical-align: top;
+    color: var(--ink-soft);
+}
+
+.rtc-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--paper);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    white-space: nowrap;
+}
+
+.rtc-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.rtc-table tbody tr:hover {
+    background: rgba(65, 105, 225, 0.04);
+}
+
+.rtc-table__primary {
+    display: block;
+    font-weight: 700;
+    color: var(--ink-strong);
+}
+
+.rtc-table__sub {
+    display: block;
+    margin-top: 3px;
+    font-size: 0.73rem;
+    color: var(--ink-muted);
+}
+
+.rtc-table__empty {
+    padding: 30px 16px;
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+}
+
+.rtc-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--royal-600);
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.rtc-link:hover {
+    color: var(--royal-800);
+    text-decoration: underline;
+}
+
+.rtc-link:focus-visible {
+    outline: 2px solid var(--royal-500);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+a.rtc-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* ===== PILLS ===== */
+.rtc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--paper-soft);
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    white-space: nowrap;
+}
+
+.rtc-pill--green {
+    border-color: rgba(27, 122, 69, 0.25);
+    background: rgba(27, 122, 69, 0.1);
+    color: var(--success);
+}
+
+.rtc-pill--amber {
+    border-color: rgba(169, 107, 19, 0.3);
+    background: rgba(214, 173, 85, 0.16);
+    color: #8a580d;
+}
+
+.rtc-pill--red {
+    border-color: rgba(180, 35, 52, 0.28);
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+.rtc-pill--blue {
+    border-color: rgba(65, 105, 225, 0.25);
+    background: rgba(65, 105, 225, 0.1);
+    color: var(--royal-700);
+}
+
+/* ===== INLINE PROGRESS ===== */
+.rtc-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 96px;
+}
+
+.rtc-progress__value {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--royal-700);
+}
+
+.rtc-progress__track {
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(65, 105, 225, 0.14);
+    overflow: hidden;
+}
+
+.rtc-progress__fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--royal-500), var(--royal-300));
+}

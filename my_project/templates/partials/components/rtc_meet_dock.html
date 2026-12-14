@@ -1,0 +1,18 @@
+<nav class="page-dock" aria-label="RTC-MEET navigation">
+    <a class="dock-item" href="{% url 'home' %}">
+        <span class="dock-icon"><i class="fas fa-house" aria-hidden="true"></i></span>
+        <span class="dock-label">Home</span>
+    </a>
+    <a class="dock-item" href="{% url 'home' %}">
+        <span class="dock-icon"><i class="fas fa-compass" aria-hidden="true"></i></span>
+        <span class="dock-label">Explore</span>
+    </a>
+    <button type="button" class="dock-item" data-rtc-tab="meetings">
+        <span class="dock-icon"><i class="fas fa-book-open" aria-hidden="true"></i></span>
+        <span class="dock-label">Registry</span>
+    </button>
+    <button type="button" class="dock-item" data-rtc-tab="actions">
+        <span class="dock-icon"><i class="fas fa-list-check" aria-hidden="true"></i></span>
+        <span class="dock-label">Actions</span>
+    </button>
+</nav>

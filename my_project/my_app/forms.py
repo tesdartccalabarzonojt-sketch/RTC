@@ -1,13 +1,65 @@
 """Forms for account and dataset editing."""
 
+from io import BytesIO
+
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
 
-from . import excel
+from . import excel, sheets
 from .models import Office
 
 User = get_user_model()
+
+
+class DatasetSheetForm(forms.Form):
+    """Connects one office dataset to a link-shared Google Sheet."""
+
+    sheet_url = forms.CharField(
+        label='Google Sheet link',
+        max_length=sheets.MAX_URL_LENGTH,
+        widget=forms.URLInput(
+            attrs={
+                'class': 'editor-sheet__input',
+                'placeholder': (
+                    'https://docs.google.com/spreadsheets/d/.../edit#gid=0'
+                ),
+                'autocomplete': 'off',
+                'spellcheck': 'false',
+            }
+        ),
+        error_messages={
+            'required': 'Paste the Google Sheet link first.',
+        },
+    )
+    sheet_tab = forms.CharField(
+        label='Worksheet (optional)',
+        required=False,
+        max_length=sheets.MAX_TAB_LENGTH,
+        widget=forms.TextInput(
+            attrs={
+                'class': 'editor-sheet__input',
+                'placeholder': 'Leave blank to match this dataset automatically',
+                'autocomplete': 'off',
+                'spellcheck': 'false',
+            }
+        ),
+        help_text=(
+            'Use the exact tab name when a spreadsheet has several worksheets '
+            'with similar data.'
+        ),
+    )
+
+    def clean_sheet_url(self):
+        value = (self.cleaned_data['sheet_url'] or '').strip()
+        try:
+            sheets.normalize_url(value)
+        except ValueError as error:
+            raise forms.ValidationError(str(error)) from None
+        return value
+
+    def clean_sheet_tab(self):
+        return (self.cleaned_data.get('sheet_tab') or '').strip()
 
 
 class StaffCreateForm(UserCreationForm):
@@ -144,4 +196,87 @@ class DatasetWorkbookForm(forms.Form):
                 f'{excel.VALUE_MAX_LENGTH} characters or fewer.'
             )
 
+        return upload
+
+
+class ComplianceAuditWorkbookForm(forms.Form):
+    """Uploads one workbook for the Assessment and UTPRAS datasets.
+
+    The Compliance Audit page edits both tabs from one screen, so a single
+    workbook may hold an Assessment worksheet and a UTPRAS worksheet. Every
+    accessible dataset reads the worksheet whose headers match it; the upload
+    is rejected as a whole when one dataset has no readable rows.
+    """
+
+    workbook = forms.FileField(
+        label='Excel workbook',
+        help_text=(
+            'Add the Assessment and UTPRAS worksheets to one .xlsx file, '
+            'then upload it here.'
+        ),
+        widget=forms.ClearableFileInput(
+            attrs={'accept': '.xlsx', 'class': 'workbook-input'}
+        ),
+    )
+    note = forms.CharField(
+        label='Note (optional)',
+        required=False,
+        widget=forms.Textarea(
+            attrs={
+                'rows': 3,
+                'placeholder': 'Optional context for this update.',
+            }
+        ),
+    )
+
+    def __init__(self, *args, datasets=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.datasets = datasets or []
+        self.parsed = {}
+
+    def clean_workbook(self):
+        upload = self.cleaned_data['workbook']
+
+        if not upload.name.lower().endswith('.xlsx'):
+            raise forms.ValidationError(
+                'Upload an Excel workbook saved as .xlsx.'
+            )
+        if upload.size > 10 * 1024 * 1024:
+            raise forms.ValidationError(
+                'The workbook must be 10 MB or smaller.'
+            )
+
+        data = upload.read()
+        for meta in self.datasets:
+            buffer = BytesIO(data)
+            try:
+                sheet_name = excel.choose_sheet(
+                    buffer,
+                    meta['columns'],
+                    preferred=meta.get('office', ''),
+                )
+                buffer.seek(0)
+                rows = excel.read_rows(
+                    buffer,
+                    meta['columns'],
+                    sheet_name=sheet_name or None,
+                )
+                if not rows:
+                    raise ValueError(
+                        'no data rows were found below its header row.'
+                    )
+            except ValueError as error:
+                raise forms.ValidationError(
+                    f'{meta["label"]}: {error}'
+                ) from None
+            except Exception:
+                raise forms.ValidationError(
+                    'That file could not be read as an Excel workbook.'
+                ) from None
+            self.parsed[meta['office']] = {
+                'rows': rows,
+                'sheet': sheet_name,
+            }
+
+        upload.seek(0)
         return upload

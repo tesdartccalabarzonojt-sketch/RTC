@@ -45,4 +45,11 @@ MODULES = [
         'hint': 'Quality assurance',
         'route': 'compliance_audit',
     },
+    {
+        'slug': 'rtc-meet',
+        'label': 'RTC MEET',
+        'icon': 'fa-calendar-check',
+        'hint': 'Meetings and action items',
+        'route': 'rtc_meet',
+    },
 ]

@@ -23,8 +23,19 @@ class DatasetEntryAdmin(admin.ModelAdmin):
         'key',
         'value',
         'workbook_name',
+        'sheet_url',
+        'sheet_tab',
+        'sheet_synced_at',
         'updated_by',
         'updated_at',
     )
     list_filter = ('office',)
-    search_fields = ('office__name', 'key', 'value', 'note', 'workbook_name')
+    search_fields = (
+        'office__name',
+        'key',
+        'value',
+        'note',
+        'workbook_name',
+        'sheet_url',
+        'sheet_tab',
+    )

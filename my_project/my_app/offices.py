@@ -244,9 +244,13 @@ OFFICES = [
                 'key': 'mcc_rpl',
                 'label': 'MCC / RPL programs',
                 'columns': [
-                    {'key': 'program_area', 'label': 'Program Area', 'help': 'Program area or qualification.', 'aliases': ['Program area', 'Program', 'Qualification', 'Program/Qualification']},
-                    {'key': 'programs', 'label': 'Programs', 'help': 'Number of programs or program name.', 'required': False, 'aliases': ['No. of Programs', 'Count', 'Total']},
-                    {'key': 'certificate_status', 'label': 'Certificate Status', 'help': 'Authority/certificate status (e.g., RPL, MCC).', 'required': False, 'aliases': ['Certificate status', 'Status', 'Authority']},
+                    {'key': 'program', 'label': 'Program Title', 'help': 'Program or qualification with MCC/RPL recognition.', 'aliases': ['PROGRAM TITLE', 'Program Title', 'Program', 'Qualification', 'Program/Qualification', 'Program Area']},
+                    {'key': 'duration', 'label': 'Duration', 'help': 'Training duration.', 'required': False, 'aliases': ['DURATION', 'Training Duration']},
+                    {'key': 'recognition_no', 'label': 'Recognition No. (MCC)', 'help': 'MCC or RPL recognition number.', 'required': False, 'aliases': ['RECOGNITION NO. (MCC)', 'Recognition No. (MCC)', 'Recognition No', 'Recognition Number', 'Registration No. (CTPR)', 'CTPR']},
+                    {'key': 'certificate_status', 'label': 'Certificate Status', 'help': 'Recognition type (e.g., MCC, RPL).', 'required': False, 'aliases': ['Certificate Status', 'Certificate status', 'Status', 'Authority', 'Recognition Type', 'Type']},
+                    {'key': 'date_issued', 'label': 'Date Issued', 'help': 'Date the recognition was issued.', 'required': False, 'aliases': ['DATE ISSUED', 'Date Issued', 'Issued Date', 'Date']},
+                    {'key': 'reissued_date', 'label': 'Re-Issued Date', 'help': 'Date the recognition was re-issued.', 'required': False, 'aliases': ['RE-ISSUED DATE', 'Re-Issued Date', 'Reissued Date']},
+                    {'key': 'validity_date', 'label': 'Validity Date', 'help': 'Date the recognition expires.', 'required': False, 'aliases': ['VALIDITY DATE', 'Validity Date', 'Valid Until']},
                 ],
             },
             # Registered Diploma

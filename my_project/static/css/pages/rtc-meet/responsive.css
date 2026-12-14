@@ -1,0 +1,98 @@
+@media (max-width: 1200px) {
+    .rtc-grid,
+    .rtc-grid--even {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 980px) {
+    .rtc-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rtc-meet-heading {
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 720px) {
+    body.page-rtc-meet .rtc-meet-shell {
+        width: calc(100% - 32px);
+        padding-bottom: 112px;
+    }
+
+    .rtc-meet-main {
+        padding-top: 22px;
+        gap: 22px;
+    }
+
+    .rtc-meet-tabs {
+        padding: 6px;
+        border-radius: 16px;
+    }
+
+    .rtc-meet-tab {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 9px 11px;
+        font-size: 0.76rem;
+    }
+
+    .rtc-meet-tab span {
+        display: none;
+    }
+
+    .rtc-meet-tab i {
+        font-size: 0.95rem;
+    }
+
+    .rtc-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .rtc-kv-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .rtc-metric {
+        padding: 15px 16px;
+    }
+
+    .rtc-meet-modal {
+        padding: 12px;
+    }
+
+    .rtc-meet-dialog__head {
+        padding: 16px 16px 12px;
+    }
+
+    .rtc-meet-dialog__body {
+        padding: 16px;
+    }
+
+    .rtc-toolbar__search {
+        max-width: none;
+    }
+
+    .rtc-access-note {
+        flex-wrap: wrap;
+    }
+
+    .rtc-access-note .rtc-btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .rtc-metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .rtc-bar-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .rtc-bar-row .rtc-bar {
+        grid-column: 1 / -1;
+    }
+}

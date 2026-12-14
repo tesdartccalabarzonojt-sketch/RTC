@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}RTC-MEET | TESDA Regional Training Center - Calabarzon{% endblock %}
+
+{% block body_class %}page-rtc-meet{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/pages/rtc-meet/main.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% include "partials/layout/backdrop.html" %}
+
+    <div class="rtc-meet-shell">
+        {% include "partials/components/rtc_meet_header.html" %}
+
+        <main class="rtc-meet-main" id="rtc-meet-main">
+            {% include "partials/components/rtc_meet_intro.html" %}
+
+            <section class="rtc-meet-workbench" data-rtc-meet aria-label="RTC-MEET workspace">
+                {% csrf_token %}
+                {{ rtc_meet_data|json_script:"rtc-meet-data" }}
+                {{ rtc_meet_config|json_script:"rtc-meet-config" }}
+                <div class="rtc-meet-tabs" role="tablist" aria-label="RTC-MEET sections">
+                    <button type="button" class="rtc-meet-tab is-active" role="tab" aria-selected="true" data-rtc-tab="dashboard">
+                        <i class="fas fa-table-cells-large" aria-hidden="true"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <button type="button" class="rtc-meet-tab" role="tab" aria-selected="false" data-rtc-tab="meetings">
+                        <i class="fas fa-book-open" aria-hidden="true"></i>
+                        <span>Meeting Registry</span>
+                    </button>
+                    <button type="button" class="rtc-meet-tab" role="tab" aria-selected="false" data-rtc-tab="actions">
+                        <i class="fas fa-list-check" aria-hidden="true"></i>
+                        <span>Action Tracker</span>
+                    </button>
+                    <button type="button" class="rtc-meet-tab" role="tab" aria-selected="false" data-rtc-tab="reports">
+                        <i class="fas fa-chart-line" aria-hidden="true"></i>
+                        <span>Reports</span>
+                    </button>
+                    <button type="button" class="rtc-meet-tab" role="tab" aria-selected="false" data-rtc-tab="settings">
+                        <i class="fas fa-database" aria-hidden="true"></i>
+                        <span>Data &amp; Settings</span>
+                    </button>
+                </div>
+
+                <div class="rtc-meet-view" data-rtc-view aria-live="polite"></div>
+            </section>
+        </main>
+
+        {% include "partials/components/page_footer.html" %}
+    </div>
+
+    {% include "partials/components/rtc_meet_dock.html" %}
+
+    <div class="rtc-meet-modal" data-rtc-modal hidden>
+        <div class="rtc-meet-modal__scrim" data-rtc-action="modal-close" aria-hidden="true"></div>
+        <div class="rtc-meet-dialog" role="dialog" aria-modal="true" aria-labelledby="rtc-meet-dialog-title">
+            <header class="rtc-meet-dialog__head">
+                <h2 class="rtc-meet-dialog__title" id="rtc-meet-dialog-title" data-rtc-dialog-title>New meeting</h2>
+                <button type="button" class="rtc-meet-icon-btn" data-rtc-action="modal-close" aria-label="Close dialog">
+                    <i class="fas fa-xmark" aria-hidden="true"></i>
+                </button>
+            </header>
+            <div class="rtc-meet-dialog__body" data-rtc-dialog-body></div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{% static 'js/pages/rtc_meet/main.js' %}"></script>
+{% endblock %}

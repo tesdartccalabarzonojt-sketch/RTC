@@ -1,0 +1,565 @@
+import {
+    escapeHtml,
+    formatDate,
+    isOverdue,
+    statusPill,
+} from './helpers.js';
+
+function barWidth(value, total) {
+    return total ? Math.max(2, Math.round((value / total) * 100)) : 0;
+}
+
+function primaryAction(config, { action, icon, label }) {
+    if (config.can_register) {
+        return `<button type="button" class="rtc-btn rtc-btn--primary" data-rtc-action="${escapeHtml(action)}"><i class="fas ${escapeHtml(icon)}" aria-hidden="true"></i>${escapeHtml(label)}</button>`;
+    }
+
+    if (!config.authenticated) {
+        return `<a class="rtc-btn rtc-btn--primary" href="${escapeHtml(config.login_url)}"><i class="fas fa-right-to-bracket" aria-hidden="true"></i>Log in to register</a>`;
+    }
+
+    return '';
+}
+
+function headingMarkup({ eyebrow, title, subtitle, actions = '' }) {
+    return `
+        <div class="rtc-meet-heading">
+            <div>
+                <p class="rtc-meet-heading__eyebrow">${escapeHtml(eyebrow)}</p>
+                <h2 class="rtc-meet-heading__title">${escapeHtml(title)}</h2>
+                <p class="rtc-meet-heading__sub">${escapeHtml(subtitle)}</p>
+            </div>
+            ${actions ? `<div class="rtc-meet-heading__actions">${actions}</div>` : ''}
+        </div>`;
+}
+
+function minutesCell(minutes) {
+    if (!minutes) {
+        return '<span class="rtc-muted">Not uploaded</span>';
+    }
+
+    return `<a class="rtc-link" href="${escapeHtml(minutes)}" target="_blank" rel="noopener">Open minutes <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>`;
+}
+
+export function filterMeetings(store, { search = '', type = '', year = '' } = {}) {
+    const query = search.trim().toLowerCase();
+    return store.meetings.filter((meeting) => {
+        const haystack = `${meeting.title} ${meeting.id} ${meeting.unit}`.toLowerCase();
+        const matchesSearch = !query || haystack.includes(query);
+        const matchesType = !type || meeting.type === type;
+        const matchesYear = !year || String(meeting.date).startsWith(year);
+        return matchesSearch && matchesType && matchesYear;
+    });
+}
+
+export function meetingTableMarkup(meetings) {
+    if (!meetings.length) {
+        return '<div class="rtc-empty">No meeting records found.</div>';
+    }
+
+    const rows = meetings
+        .map(
+            (meeting) => `
+            <tr>
+                <td>
+                    <span class="rtc-table__primary">${escapeHtml(meeting.id)}</span>
+                    <span class="rtc-table__sub">${formatDate(meeting.date)}</span>
+                </td>
+                <td>
+                    <button type="button" class="rtc-link" data-rtc-action="meeting-view" data-id="${escapeHtml(meeting.id)}">${escapeHtml(meeting.title)}</button>
+                </td>
+                <td>
+                    <span class="rtc-table__primary">${escapeHtml(meeting.type)}</span>
+                    <span class="rtc-table__sub">${escapeHtml(meeting.unit)}</span>
+                </td>
+                <td>${Number(meeting.attendees) || 0}</td>
+                <td>${minutesCell(meeting.minutes)}</td>
+                <td>${statusPill(meeting.approval || 'Draft')}</td>
+                <td>
+                    <button type="button" class="rtc-btn rtc-btn--small" data-rtc-action="meeting-view" data-id="${escapeHtml(meeting.id)}">View</button>
+                </td>
+            </tr>`,
+        )
+        .join('');
+
+    return `
+        <div class="rtc-table-wrap">
+            <table class="rtc-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Meeting ID / Date</th>
+                        <th scope="col">Meeting title</th>
+                        <th scope="col">Type / Unit</th>
+                        <th scope="col">Attendees</th>
+                        <th scope="col">Minutes</th>
+                        <th scope="col">Approval</th>
+                        <th scope="col"><span class="rtc-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>`;
+}
+
+export function filterActions(store, { status = 'All', search = '' } = {}) {
+    const query = search.trim().toLowerCase();
+    return store.actions.filter((action) => {
+        const haystack = `${action.task} ${action.owner} ${action.unit} ${action.id}`.toLowerCase();
+        const matchesStatus = status === 'All' || action.status === status;
+        const matchesSearch = !query || haystack.includes(query);
+        return matchesStatus && matchesSearch;
+    });
+}
+
+export function actionTableMarkup(actions, config) {
+    if (!actions.length) {
+        return '<div class="rtc-empty">No action items found.</div>';
+    }
+
+    const rows = actions
+        .map(
+            (action) => `
+            <tr>
+                <td>
+                    <span class="rtc-table__primary">${escapeHtml(action.id)}</span>
+                    <span class="rtc-table__sub">${escapeHtml(action.meeting)}</span>
+                </td>
+                <td>
+                    <span class="rtc-table__primary">${escapeHtml(action.task)}</span>
+                    <span class="rtc-table__sub">${escapeHtml(action.output)}</span>
+                </td>
+                <td>
+                    <span class="rtc-table__primary">${escapeHtml(action.owner)}</span>
+                    <span class="rtc-table__sub">${escapeHtml(action.unit)}</span>
+                </td>
+                <td>${formatDate(action.due)}</td>
+                <td>
+                    <div class="rtc-progress">
+                        <span class="rtc-progress__value">${Number(action.progress) || 0}%</span>
+                        <span class="rtc-progress__track" aria-hidden="true">
+                            <span class="rtc-progress__fill" style="width: ${Number(action.progress) || 0}%;"></span>
+                        </span>
+                    </div>
+                </td>
+                <td>${statusPill(action.status)}</td>
+                <td>
+                    ${
+                        config.can_register
+                            ? `<button type="button" class="rtc-btn rtc-btn--small" data-rtc-action="action-update" data-id="${escapeHtml(action.id)}">Update</button>`
+                            : '<span class="rtc-muted">Read-only</span>'
+                    }
+                </td>
+            </tr>`,
+        )
+        .join('');
+
+    return `
+        <div class="rtc-table-wrap">
+            <table class="rtc-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Action ID</th>
+                        <th scope="col">Action / Expected output</th>
+                        <th scope="col">Responsible person / unit</th>
+                        <th scope="col">Due date</th>
+                        <th scope="col">Progress</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="rtc-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>`;
+}
+
+function statusRows(actions) {
+    const count = (status) => actions.filter((action) => action.status === status).length;
+    return [
+        { label: 'Completed', value: count('Completed'), tone: 'done' },
+        { label: 'Ongoing', value: count('Ongoing'), tone: 'amber' },
+        { label: 'Not Started', value: count('Not Started'), tone: '' },
+        { label: 'Delayed', value: count('Delayed'), tone: 'late' },
+    ];
+}
+
+export function dashboardView(store, config) {
+    const meetings = store.meetings;
+    const actions = store.actions;
+    const totalActions = actions.length;
+    const completed = actions.filter((action) => action.status === 'Completed').length;
+    const delayed = actions.filter(
+        (action) => action.status === 'Delayed' || isOverdue(action),
+    ).length;
+    const attention = actions
+        .filter((action) => action.status === 'Delayed' || isOverdue(action))
+        .slice(0, 5);
+    const recentMeetings = meetings
+        .slice()
+        .sort((left, right) => String(right.date).localeCompare(String(left.date)))
+        .slice(0, 5);
+
+    const metrics = [
+        {
+            label: 'Meetings recorded',
+            value: meetings.length,
+            foot: 'Across all meeting categories',
+            tone: '',
+        },
+        {
+            label: 'Action items',
+            value: totalActions,
+            foot: 'Commitments generated from meetings',
+            tone: '',
+        },
+        {
+            label: 'Completed actions',
+            value: completed,
+            foot: `${totalActions ? Math.round((completed / totalActions) * 100) : 0}% of recorded actions`,
+            tone: '',
+        },
+        {
+            label: 'Delayed / overdue',
+            value: delayed,
+            foot: 'Require follow-up or intervention',
+            tone: 'rtc-metric--attention',
+        },
+    ]
+        .map(
+            (metric, index) => `
+            <article class="rtc-metric ${metric.tone}" style="animation-delay: ${index * 60}ms;">
+                <span class="rtc-metric__label">${escapeHtml(metric.label)}</span>
+                <strong class="rtc-metric__value">${metric.value}</strong>
+                <span class="rtc-metric__foot">${escapeHtml(metric.foot)}</span>
+            </article>`,
+        )
+        .join('');
+
+    const bars = statusRows(actions)
+        .map(
+            (row) => `
+            <div class="rtc-bar-row">
+                <span class="rtc-bar-row__label">${escapeHtml(row.label)}</span>
+                <span class="rtc-bar" aria-hidden="true">
+                    <span class="rtc-bar__fill${row.tone ? ` rtc-bar__fill--${row.tone}` : ''}" style="width: ${barWidth(row.value, totalActions)}%;"></span>
+                </span>
+                <span class="rtc-bar-row__value">${row.value}</span>
+            </div>`,
+        )
+        .join('');
+
+    const attentionMarkup = attention.length
+        ? attention
+              .map(
+                  (action) => `
+                <div class="rtc-notice">
+                    <span class="rtc-notice__dot" aria-hidden="true"></span>
+                    <div class="rtc-notice__body">
+                        <span class="rtc-notice__title">${escapeHtml(action.task)}</span>
+                        <span class="rtc-notice__meta">${escapeHtml(action.owner)} · Due ${formatDate(action.due)}</span>
+                    </div>
+                </div>`,
+              )
+              .join('')
+        : '<div class="rtc-empty">No overdue actions.</div>';
+
+    return `
+        ${headingMarkup({
+            eyebrow: 'Overview',
+            title: 'Dashboard',
+            subtitle: 'Institutional meeting overview and commitment monitoring.',
+            actions: primaryAction(config, {
+                action: 'meeting-new',
+                icon: 'fa-plus',
+                label: 'Register meeting',
+            }),
+        })}
+        <div class="rtc-metrics">${metrics}</div>
+        <div class="rtc-grid">
+            <article class="rtc-panel">
+                <div class="rtc-panel__head">
+                    <h3 class="rtc-panel__title">Action item status</h3>
+                    <span class="rtc-panel__hint">${totalActions} total</span>
+                </div>
+                <div class="rtc-bars">${bars}</div>
+                <p class="rtc-panel__note">Progress is based on action-item status, not meeting count.</p>
+            </article>
+            <article class="rtc-panel">
+                <div class="rtc-panel__head">
+                    <h3 class="rtc-panel__title">Attention required</h3>
+                    <span class="rtc-panel__hint">${delayed} flagged</span>
+                </div>
+                <div class="rtc-notice-list">${attentionMarkup}</div>
+            </article>
+        </div>
+        <article class="rtc-panel">
+            <div class="rtc-panel__head">
+                <h3 class="rtc-panel__title">Recently recorded meetings</h3>
+                <button type="button" class="rtc-btn rtc-btn--small" data-rtc-tab="meetings">Open registry</button>
+            </div>
+            ${meetingTableMarkup(recentMeetings)}
+        </article>`;
+}
+
+export function meetingsView(store, filters, config) {
+    const typeOptions = config.meeting_types.map(
+        (type) =>
+            `<option value="${escapeHtml(type)}"${filters.type === type ? ' selected' : ''}>${escapeHtml(type)}</option>`,
+    ).join('');
+    const years = [...new Set(store.meetings.map((meeting) => String(meeting.date).slice(0, 4)))]
+        .filter(Boolean)
+        .sort()
+        .map(
+            (year) =>
+                `<option value="${escapeHtml(year)}"${filters.year === year ? ' selected' : ''}>${escapeHtml(year)}</option>`,
+        )
+        .join('');
+
+    return `
+        ${headingMarkup({
+            eyebrow: 'Register',
+            title: 'Meeting Registry',
+            subtitle: 'Central register of formal meetings conducted by RTC-CALABARZON.',
+            actions: primaryAction(config, {
+                action: 'meeting-new',
+                icon: 'fa-plus',
+                label: 'Register meeting',
+            }),
+        })}
+        <div class="rtc-toolbar">
+            <div class="rtc-toolbar__search">
+                <label class="rtc-hidden" for="rtc-meeting-search">Search meetings</label>
+                <input id="rtc-meeting-search" class="rtc-input" type="search" placeholder="Search meeting title, ID, unit…" value="${escapeHtml(filters.search)}" data-rtc-filter="meeting-search">
+            </div>
+            <div class="rtc-toolbar__select">
+                <label class="rtc-hidden" for="rtc-meeting-type">Meeting type</label>
+                <select id="rtc-meeting-type" class="rtc-select" data-rtc-filter="meeting-type">
+                    <option value="">All meeting types</option>
+                    ${typeOptions}
+                </select>
+            </div>
+            <div class="rtc-toolbar__select">
+                <label class="rtc-hidden" for="rtc-meeting-year">Year</label>
+                <select id="rtc-meeting-year" class="rtc-select" data-rtc-filter="meeting-year">
+                    <option value="">All years</option>
+                    ${years}
+                </select>
+            </div>
+        </div>
+        <div data-rtc-meeting-table>${meetingTableMarkup(filterMeetings(store, filters))}</div>`;
+}
+
+export function actionsView(store, filters, config) {
+    const options = ['All', ...config.action_statuses]
+        .map(
+            (status) =>
+                `<option value="${escapeHtml(status)}"${filters.status === status ? ' selected' : ''}>${escapeHtml(status === 'All' ? 'All statuses' : status)}</option>`,
+        )
+        .join('');
+
+    return `
+        ${headingMarkup({
+            eyebrow: 'Commitments',
+            title: 'Action Tracker',
+            subtitle: 'Assigned personnel report progress; authorized evaluators verify closure.',
+            actions: primaryAction(config, {
+                action: 'action-new',
+                icon: 'fa-plus',
+                label: 'Add action item',
+            }),
+        })}
+        <div class="rtc-toolbar">
+            <div class="rtc-toolbar__select">
+                <label class="rtc-hidden" for="rtc-action-status">Status</label>
+                <select id="rtc-action-status" class="rtc-select" data-rtc-filter="action-status">${options}</select>
+            </div>
+            <div class="rtc-toolbar__search">
+                <label class="rtc-hidden" for="rtc-action-search">Search actions</label>
+                <input id="rtc-action-search" class="rtc-input" type="search" placeholder="Search action, owner, unit…" value="${escapeHtml(filters.search)}" data-rtc-filter="action-search">
+            </div>
+        </div>
+        <div data-rtc-action-table>${actionTableMarkup(filterActions(store, filters), config)}</div>`;
+}
+
+export function reportsView(store, config) {
+    const meetings = store.meetings;
+    const actions = store.actions;
+    const totalMeetings = meetings.length;
+    const totalActions = actions.length;
+    const completionRate = totalActions
+        ? Math.round((actions.filter((action) => action.status === 'Completed').length / totalActions) * 100)
+        : 0;
+    const openHighPriority = actions.filter(
+        (action) => action.priority === 'High' && action.status !== 'Completed',
+    ).length;
+
+    const byType = new Map();
+    meetings.forEach((meeting) => {
+        byType.set(meeting.type, (byType.get(meeting.type) || 0) + 1);
+    });
+
+    const typeBars = [...byType.entries()]
+        .map(
+            ([type, value]) => `
+            <div class="rtc-bar-row">
+                <span class="rtc-bar-row__label">${escapeHtml(type)}</span>
+                <span class="rtc-bar" aria-hidden="true">
+                    <span class="rtc-bar__fill" style="width: ${barWidth(value, totalMeetings)}%;"></span>
+                </span>
+                <span class="rtc-bar-row__value">${value}</span>
+            </div>`,
+        )
+        .join('');
+
+    const summary = config.action_statuses.map(
+        (status) => `
+        <div class="rtc-notice">
+            <div class="rtc-notice__body" style="flex: 1;">
+                <span class="rtc-notice__title">${escapeHtml(status)}</span>
+                <span class="rtc-notice__meta">${actions.filter((action) => action.status === status).length} action item(s)</span>
+            </div>
+            ${statusPill(status)}
+        </div>`,
+    ).join('');
+
+    return `
+        ${headingMarkup({
+            eyebrow: 'Analytics',
+            title: 'Reports & Analytics',
+            subtitle: 'Management summaries derived from the meeting and action registers.',
+            actions: `<button type="button" class="rtc-btn" data-rtc-action="export-csv"><i class="fas fa-download" aria-hidden="true"></i>Export action register</button>`,
+        })}
+        <div class="rtc-grid rtc-grid--even">
+            <article class="rtc-panel">
+                <div class="rtc-panel__head">
+                    <h3 class="rtc-panel__title">Meetings by type</h3>
+                    <span class="rtc-panel__hint">${totalMeetings} total</span>
+                </div>
+                <div class="rtc-bars">${typeBars || '<div class="rtc-empty">No data.</div>'}</div>
+            </article>
+            <article class="rtc-panel">
+                <div class="rtc-panel__head">
+                    <h3 class="rtc-panel__title">Action implementation summary</h3>
+                    <span class="rtc-panel__hint">${completionRate}% complete</span>
+                </div>
+                <div class="rtc-notice-list">${summary}</div>
+            </article>
+        </div>
+        <article class="rtc-panel">
+            <div class="rtc-panel__head">
+                <h3 class="rtc-panel__title">Governance indicators</h3>
+            </div>
+            <p class="rtc-panel__note">Use these measures for monthly or quarterly management review. Figures below are computed from the current records.</p>
+            <div class="rtc-kv-grid">
+                <div class="rtc-kv">
+                    <small>Minutes approved</small>
+                    <b>${meetings.filter((meeting) => meeting.approval === 'Approved').length} / ${totalMeetings}</b>
+                </div>
+                <div class="rtc-kv">
+                    <small>Meetings with minutes link</small>
+                    <b>${meetings.filter((meeting) => meeting.minutes).length} / ${totalMeetings}</b>
+                </div>
+                <div class="rtc-kv">
+                    <small>Action completion rate</small>
+                    <b>${completionRate}%</b>
+                </div>
+                <div class="rtc-kv">
+                    <small>High-priority open actions</small>
+                    <b>${openHighPriority}</b>
+                </div>
+            </div>
+        </article>`;
+}
+
+export function settingsView(store, config) {
+    const accessLabel = config.can_approve
+        ? 'Administrator'
+        : config.can_register
+          ? 'Staff'
+          : config.authenticated
+            ? 'Read-only account'
+            : 'Preview (not signed in)';
+    const accessDetail = config.can_approve
+        ? 'Register meetings, update action items, and approve meetings.'
+        : config.can_register
+          ? 'Register meetings and update action items. Meeting approval belongs to administrators.'
+          : config.authenticated
+            ? 'Your account is not assigned an RTC staff role, so the register is read-only.'
+            : 'Sign in with a staff account to register meetings and action items.';
+
+    return `
+        ${headingMarkup({
+            eyebrow: 'Configuration',
+            title: 'Data & Settings',
+            subtitle: 'Register source, account access, and institutional configuration.',
+        })}
+        <div class="rtc-grid rtc-grid--even">
+            <article class="rtc-panel">
+                <div class="rtc-panel__head">
+                    <h3 class="rtc-panel__title">Register data</h3>
+                </div>
+                <p class="rtc-panel__note">Meetings and action items are stored in the RTC database and shared by signed-in staff. The page no longer keeps a separate copy in this browser.</p>
+                <div class="rtc-inline-actions">
+                    <button type="button" class="rtc-btn" data-rtc-action="export-csv"><i class="fas fa-file-csv" aria-hidden="true"></i>Export action register</button>
+                    <button type="button" class="rtc-btn" data-rtc-action="export-json"><i class="fas fa-file-export" aria-hidden="true"></i>Export JSON backup</button>
+                </div>
+                <p class="rtc-panel__note">Official minutes and evidence files stay in the approved SharePoint library; this register stores the record and links only.</p>
+            </article>
+            <article class="rtc-panel">
+                <div class="rtc-panel__head">
+                    <h3 class="rtc-panel__title">Your access</h3>
+                </div>
+                <div class="rtc-kv-grid">
+                    <div class="rtc-kv">
+                        <small>Role</small>
+                        <b>${escapeHtml(accessLabel)}</b>
+                    </div>
+                    <div class="rtc-kv">
+                        <small>Meetings recorded</small>
+                        <b>${store.meetings.length}</b>
+                    </div>
+                    <div class="rtc-kv">
+                        <small>Action items</small>
+                        <b>${store.actions.length}</b>
+                    </div>
+                </div>
+                <p class="rtc-panel__note">${escapeHtml(accessDetail)}</p>
+            </article>
+        </div>
+        <div class="rtc-grid rtc-grid--even">
+            <article class="rtc-panel">
+                <div class="rtc-panel__head">
+                    <h3 class="rtc-panel__title">Institutional configuration</h3>
+                </div>
+                <div class="rtc-kv-grid">
+                    <div class="rtc-kv">
+                        <small>Meeting policy</small>
+                        <b>Approved minutes only</b>
+                    </div>
+                    <div class="rtc-kv">
+                        <small>Encoding responsibility</small>
+                        <b>Meeting Secretariat</b>
+                    </div>
+                    <div class="rtc-kv">
+                        <small>Action update responsibility</small>
+                        <b>Assigned personnel</b>
+                    </div>
+                    <div class="rtc-kv">
+                        <small>Verification</small>
+                        <b>Designated evaluator</b>
+                    </div>
+                </div>
+            </article>
+            <article class="rtc-panel">
+                <div class="rtc-panel__head">
+                    <h3 class="rtc-panel__title">Approval workflow</h3>
+                </div>
+                <p class="rtc-panel__note">Staff register the meeting and upload the minutes link. The meeting is saved as <strong>For Approval</strong> until an administrator reviews the record and marks it <strong>Approved</strong>.</p>
+                <div class="rtc-inline-actions">
+                    <span class="rtc-pill rtc-pill--amber">For Approval</span>
+                    <i class="fas fa-arrow-right rtc-muted" aria-hidden="true"></i>
+                    <span class="rtc-pill rtc-pill--green">Approved</span>
+                </div>
+            </article>
+        </div>`;
+}
+

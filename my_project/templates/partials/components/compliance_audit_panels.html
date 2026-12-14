@@ -4,10 +4,18 @@
             <span class="audit-board__eyebrow">{{ compliance_audit.section.eyebrow }}</span>
             <h2 class="audit-board__title" id="audit-overview-title">{{ compliance_audit.section.title }}</h2>
         </div>
-        <span class="audit-board__badge">
-            <i class="fas {{ compliance_audit.section.icon }}" aria-hidden="true"></i>
-            {{ compliance_audit.section.badge }}
-        </span>
+        <div class="audit-board__actions">
+            {% if compliance_audit.edit_url %}
+                <a class="edit-strip__btn audit-board__edit" href="{{ compliance_audit.edit_url }}">
+                    <i class="fas fa-pen" aria-hidden="true"></i>
+                    {{ compliance_audit.edit_label }}
+                </a>
+            {% endif %}
+            <span class="audit-board__badge">
+                <i class="fas {{ compliance_audit.section.icon }}" aria-hidden="true"></i>
+                {{ compliance_audit.section.badge }}
+            </span>
+        </div>
     </header>
 
     <div
@@ -67,8 +75,8 @@
                             <div class="edit-strip edit-strip--center">
                                 <span class="edit-strip__copy">
                                     <i class="fas fa-pen-to-square" aria-hidden="true"></i>
-                                    {% if active_tab == 'utpras' %}
-                                        Upload a workbook to show the distribution.
+                                    {% if active_tab == 'utpras' or active_tab == 'assessment' %}
+                                        Use {{ compliance_audit.edit_label }} above to upload the qualification workbook.
                                     {% else %}
                                         Upload Year and No. of Qualifications to show the distribution.
                                     {% endif %}
@@ -171,10 +179,6 @@
                                 <span class="audit-card__count">
                                     {{ compliance_audit.dataset.total_rows }} qualification{{ compliance_audit.dataset.total_rows|pluralize }}
                                 </span>
-                                <a class="edit-strip__btn" href="{{ compliance_audit.dataset.edit_url }}">
-                                    {% if active_tab == 'utpras' or active_tab == 'assessment' %}Edit workbook{% else %}Edit{% endif %}
-                                    <i class="fas fa-pen" aria-hidden="true"></i>
-                                </a>
                             </div>
                             <div class="audit-card__table-scroll">
                                 <table class="audit-table">

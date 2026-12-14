@@ -9,18 +9,13 @@ supported:
 * field datasets (program status) read a value beside each configured label.
 
 Uploads are parsed with openpyxl. Parsers search every sheet, so a cover or
-summary sheet in front of the data does not break an upload. Templates are
-generated on demand so a dataset can be downloaded and edited even before its
-first upload.
+summary sheet in front of the data does not break an upload.
 """
 
 from datetime import date, datetime
-from io import BytesIO
 from pathlib import Path
 
-from openpyxl import Workbook, load_workbook
-from openpyxl.styles import Alignment, Font, PatternFill
-from openpyxl.utils import get_column_letter
+from openpyxl import load_workbook
 
 XLSX_CONTENT_TYPE = (
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -31,10 +26,6 @@ ROW_MAX_LENGTH = 200
 ROW_LIMIT = 500
 HEADER_SCAN_ROWS = 30
 FIELD_VALUE_LOOKAHEAD_ROWS = 5
-
-_HEADER_FILL = PatternFill('solid', fgColor='1F3C88')
-_HEADER_FONT = Font(color='FFFFFF', bold=True)
-_LABEL_FONT = Font(bold=True)
 
 
 def stringify(value):
@@ -94,15 +85,59 @@ def _normalize_label(value):
     return ''.join(_singularize(word) for word in words)
 
 
-def read_value(source):
+def sheet_names(source):
+    """Return the worksheet titles in a workbook, in workbook order."""
+    workbook = load_workbook(source, read_only=True, data_only=True)
+    try:
+        return list(workbook.sheetnames)
+    finally:
+        workbook.close()
+
+
+def sheet_title(titles, requested):
+    """Return the actual worksheet title matching a typed name.
+
+    Matching ignores case, spacing, punctuation, and simple plurals. Returns
+    ``''`` when no name was requested and ``None`` when the name is not found.
+    """
+    value = str(requested or '').strip()
+    if not value:
+        return ''
+    if value in titles:
+        return value
+    wanted = _normalize_label(value)
+    for title in titles:
+        if _normalize_label(title) == wanted:
+            return title
+    return None
+
+
+def _select_sheets(workbook, sheet_name=None):
+    """Return the workbook worksheets, optionally narrowed to one sheet."""
+    if not sheet_name:
+        return list(workbook.worksheets)
+
+    title = sheet_title(workbook.sheetnames, sheet_name)
+    if title is None:
+        raise ValueError(
+            f'Worksheet "{sheet_name}" was not found. This workbook has: '
+            + ', '.join(workbook.sheetnames)
+            + '.'
+        )
+    return [workbook[title]]
+
+
+def read_value(source, sheet_name=None):
     """Return the card value stored in a workbook.
 
     Looks for a ``Value`` label in columns A/B of any sheet, then falls back to
     cell ``B3`` of the first sheet and finally to the first number it finds.
+    Pass ``sheet_name`` to read one worksheet only.
     """
     workbook = load_workbook(source, read_only=True, data_only=True)
     try:
-        for sheet in workbook.worksheets:
+        sheets = _select_sheets(workbook, sheet_name)
+        for sheet in sheets:
             for row in sheet.iter_rows(min_col=1, max_col=2, values_only=True):
                 if len(row) < 2:
                     continue
@@ -113,7 +148,7 @@ def read_value(source):
                 ):
                     return stringify(value)
 
-        sheet = workbook.worksheets[0]
+        sheet = sheets[0]
         for row in sheet.iter_rows(min_row=1, max_row=5, min_col=1, max_col=2):
             for cell in row:
                 if cell.coordinate == 'B3' and cell.value not in (None, ''):
@@ -131,20 +166,21 @@ def read_value(source):
     return ''
 
 
-def read_rows(source, columns):
+def read_rows(source, columns, sheet_name=None):
     """Return tabular records from a workbook.
 
     Every sheet is searched for a header row in its first ``HEADER_SCAN_ROWS``
     rows, so a cover or summary sheet in front of the records does not break
     the upload. The columns may appear in any order; each cell is converted to
-    the compact text shown on the workspace. Raises ``ValueError`` with a
-    user-facing message when no sheet has the header or the data is too large.
+    the compact text shown on the workspace. Pass ``sheet_name`` to read one
+    worksheet only. Raises ``ValueError`` with a user-facing message when no
+    sheet has the header or the data is too large.
     """
     workbook = load_workbook(source, read_only=True, data_only=True)
     try:
         sheets = [
             (sheet.title, list(sheet.iter_rows(values_only=True)))
-            for sheet in workbook.worksheets
+            for sheet in _select_sheets(workbook, sheet_name)
         ]
     finally:
         workbook.close()
@@ -168,6 +204,7 @@ def read_rows(source, columns):
                 )
                 if key is not None and key not in found:
                     found[key] = cell_index
+            _fill_unlabelled_headers(found, row, rows, index, columns)
             if len(found) > len(best_found):
                 best_found = found
             if all(column['key'] in found for column in required):
@@ -210,9 +247,96 @@ def read_rows(source, columns):
             )
     raise ValueError(
         'The workbook needs a header row with these columns on one sheet: '
-        f'{expected}. Download the template from this page to use the '
-        'expected format.'
+        f'{expected}.'
     )
+
+
+def choose_sheet(source, columns, preferred=''):
+    """Return the worksheet whose header row best matches ``columns``.
+
+    Every worksheet is scored by how many configured columns appear in its
+    first ``HEADER_SCAN_ROWS`` rows. A sheet that contains every required
+    column always wins over one that is missing a required column. Ties are
+    broken by a worksheet whose name matches ``preferred`` (for example the
+    office key), then by the number of matched columns. Returns ``''`` when no
+    worksheet has a recognizable header row.
+    """
+    workbook = load_workbook(source, read_only=True, data_only=True)
+    try:
+        sheets = [
+            (sheet.title, list(sheet.iter_rows(values_only=True)))
+            for sheet in workbook.worksheets
+            if not _is_reference_sheet(sheet.title)
+        ]
+    finally:
+        workbook.close()
+
+    labels = {}
+    for column in columns:
+        labels[_normalize_label(column['label'])] = column['key']
+        for alias in column.get('aliases', []):
+            labels[_normalize_label(alias)] = column['key']
+    required = [column for column in columns if column.get('required', True)]
+    wanted = _normalize_label(preferred)
+    preference = str(preferred or '').strip().casefold()
+
+    best_title = ''
+    best_score = None
+    for title, rows in sheets:
+        starts = bool(preference) and title.casefold().startswith(preference)
+        named = bool(wanted) and wanted in _normalize_label(title)
+        for index, row in enumerate(rows[:HEADER_SCAN_ROWS]):
+            found = {}
+            for cell_index, cell in enumerate(row):
+                key = (
+                    labels.get(_normalize_label(cell))
+                    if cell is not None
+                    else None
+                )
+                if key is not None and key not in found:
+                    found[key] = cell_index
+            _fill_unlabelled_headers(found, row, rows, index, columns)
+            if not found:
+                continue
+            score = (
+                all(column['key'] in found for column in required),
+                named or starts,
+                len(found),
+            )
+            if best_score is None or score > best_score:
+                best_title, best_score = title, score
+    return best_title
+
+
+def _fill_unlabelled_headers(found, row, rows, index, columns):
+    """Map blank header cells that sit inside a merged header span.
+
+    Worksheets often merge a header across two columns (for example
+    ``RECOGNITION NO. (MCC)`` over the number and its type). Read-only mode
+    only exposes the text in the first column, so a blank header cell directly
+    after a matched one is treated as the next unmapped configured column when
+    the column has data below the header.
+    """
+    if len(found) == len(columns):
+        return
+    mapped = set(found.values())
+    for cell_index in range(len(row)):
+        if cell_index in mapped or cell_index - 1 not in mapped:
+            continue
+        if row[cell_index] not in (None, ''):
+            continue
+        below = [
+            data_row[cell_index]
+            for data_row in rows[index + 1:index + 1 + 10]
+            if cell_index < len(data_row) and data_row[cell_index] not in (None, '')
+        ]
+        if not below:
+            continue
+        for column in columns:
+            if column['key'] not in found:
+                found[column['key']] = cell_index
+                mapped.add(cell_index)
+                break
 
 
 def _records_from_sheet(rows, header_index, mapping, columns):
@@ -267,11 +391,21 @@ def _single_column_rows(sheets, column):
                 candidates.setdefault(index, []).append(text)
         if not candidates:
             continue
+        # Skip numbering columns (``NO. | 1 | 2 | ...``) so a headerless
+        # multi-column table is not read as a list of row numbers or counts.
+        ranked = [
+            index
+            for index in candidates
+            if not _looks_like_numbers(candidates[index])
+        ]
+        if not ranked:
+            continue
         column_index = min(
-            candidates,
+            ranked,
             key=lambda index: (-len(candidates[index]), index),
         )
-        records = [{column['key']: value} for value in candidates[column_index]]
+        values = candidates[column_index]
+        records = [{column['key']: value} for value in values]
         if len(records) > ROW_LIMIT:
             raise ValueError(f'Upload at most {ROW_LIMIT} rows per workbook.')
         return records
@@ -371,6 +505,12 @@ def _looks_like_number(value):
     return False
 
 
+def _looks_like_numbers(values):
+    """Return True for a column dominated by numbers (numbering/ID column)."""
+    numeric = sum(1 for value in values if _looks_like_number(value))
+    return bool(values) and numeric * 2 >= len(values)
+
+
 def _is_reference_sheet(title):
     """Return True for sheets that document a workbook instead of holding data.
 
@@ -394,7 +534,7 @@ def _is_reference_sheet(title):
 def _field_value(rows, row_index, column_index, labels):
     """Return the value written beside or underneath a field label.
 
-    Workbooks come in two shapes: the generated template puts the label in one
+    Workbooks come in two shapes: a two-column table puts the label in one
     column and its value to the right, while hand-made sheets often list the
     labels across one row ("APPROVED PROGRAMS | IMPLEMENTED PROGRAMS") and the
     numbers on the row below. A neighbouring label is never treated as a value.
@@ -446,14 +586,15 @@ def _label_key(cell, labels):
     return None
 
 
-def read_fields(source, fields, fallback=None):
+def read_fields(source, fields, fallback=None, sheet_name=None):
     """Return labelled values from a workbook.
 
     Every sheet is searched for each field label. The value is the first
     non-empty cell to the right, or, when the labels are laid out across a row,
     the first non-empty cell underneath the label. A blank value from one sheet
     can still be filled by a later sheet. Reference sheets (Guide, Legend,
-    Instructions) are skipped so their explanations are never stored.
+    Instructions) are skipped so their explanations are never stored. Pass
+    ``sheet_name`` to read one worksheet only.
 
     ``fallback`` maps a field key to the value already saved for it. When it is
     given, labels that are absent from the workbook keep their saved value
@@ -464,7 +605,7 @@ def read_fields(source, fields, fallback=None):
     try:
         sheets = [
             list(sheet.iter_rows(values_only=True))
-            for sheet in workbook.worksheets
+            for sheet in _select_sheets(workbook, sheet_name)
             if not _is_reference_sheet(sheet.title)
         ]
     finally:
@@ -505,8 +646,7 @@ def read_fields(source, fields, fallback=None):
         raise ValueError(
             'None of the expected labels were found in the workbook: '
             + ', '.join(field['label'] for field in fields)
-            + '. Download the template from this page and keep its labels '
-            'in column A so the values can be matched.'
+            + '. Put each label in its own cell with the value beside it.'
         )
 
     if fallback is None:
@@ -530,9 +670,9 @@ def field_label(fields, key):
     return key
 
 
-def workbook_filename(office_key, dataset_key, suffix=''):
+def workbook_filename(office_key, dataset_key):
     """Return a safe download name for a dataset workbook."""
-    stem = f'{office_key}-{dataset_key}{suffix}'
+    stem = f'{office_key}-{dataset_key}'
     safe = ''.join(
         character if character.isalnum() or character in '._-' else '-'
         for character in stem
@@ -544,217 +684,3 @@ def upload_path(instance, filename):
     """Store one stable workbook per office/dataset pair."""
     suffix = Path(filename).suffix.lower() or '.xlsx'
     return f'datasets/{instance.office.key}/{instance.key}{suffix}'
-
-
-def build_template(office, dataset, value='', rows=None, fields=None):
-    """Build a starter workbook for a value, tabular, or field dataset."""
-    if dataset.get('columns'):
-        return build_rows_template(office, dataset, rows)
-    if dataset.get('fields'):
-        return build_fields_template(office, dataset, fields)
-    return build_value_template(office, dataset, value)
-
-
-def build_value_template(office, dataset, value=''):
-    """Build a starter workbook, pre-filled with the current card value."""
-    workbook = Workbook()
-    sheet = workbook.active
-    sheet.title = 'Dataset'
-
-    sheet['A1'] = 'Dataset'
-    sheet['B1'] = dataset['label']
-    sheet['A2'] = 'Office'
-    sheet['B2'] = office.name
-    sheet['A3'] = VALUE_LABEL
-    sheet['B3'] = value if value and value != '\u2014' else None
-
-    for cell in ('A1', 'A2', 'A3'):
-        sheet[cell].font = _LABEL_FONT
-        sheet[cell].fill = _HEADER_FILL
-        sheet[cell].font = _HEADER_FONT
-
-    sheet['B1'].alignment = Alignment(wrap_text=True, vertical='center')
-    sheet['B2'].alignment = Alignment(wrap_text=True, vertical='center')
-    sheet['B3'].font = Font(bold=True, size=12)
-    sheet['B3'].alignment = Alignment(horizontal='left', vertical='center')
-
-    sheet['A5'] = 'How to use this workbook'
-    sheet['A5'].font = _LABEL_FONT
-    instructions = [
-        'Put the value that should appear on the workspace card in cell B3.',
-        'Add your own tables below row 6 or on extra sheets if you need them.',
-        'The app only reads the cell next to the "Value" label.',
-        'Save the file as .xlsx and upload it on the dataset edit page.',
-    ]
-    for offset, line in enumerate(instructions, start=6):
-        sheet.cell(row=offset, column=1, value=f'{offset - 5}. {line}')
-
-    sheet.column_dimensions['A'].width = 30
-    sheet.column_dimensions[get_column_letter(2)].width = 70
-    sheet.freeze_panes = 'A4'
-
-    for row in range(6, 10):
-        sheet.cell(row=row, column=1).alignment = Alignment(
-            wrap_text=True,
-            vertical='top',
-        )
-
-    buffer = BytesIO()
-    workbook.save(buffer)
-    workbook.close()
-    buffer.seek(0)
-    return buffer
-
-
-def build_fields_template(office, dataset, values=None):
-    """Build a starter workbook with one labelled value per field."""
-    fields = dataset['fields']
-    values = values or {}
-    workbook = Workbook()
-    sheet = workbook.active
-    title = str(dataset.get('label') or 'Data')[:31]
-    sheet.title = title
-
-    sheet['A1'] = dataset['label']
-    sheet['A1'].font = Font(bold=True, size=12, color='1F3C88')
-    sheet['A2'] = office.name
-    sheet['A2'].font = Font(italic=True, color='3D4D7D')
-
-    header_row = 3
-    sheet.cell(row=header_row, column=1, value='Item')
-    sheet.cell(row=header_row, column=2, value='Value')
-    for column in (1, 2):
-        cell = sheet.cell(row=header_row, column=column)
-        cell.font = _HEADER_FONT
-        cell.fill = _HEADER_FILL
-        cell.alignment = Alignment(horizontal='center', vertical='center')
-
-    for offset, field in enumerate(fields, start=header_row + 1):
-        sheet.cell(row=offset, column=1, value=field['label']).font = _LABEL_FONT
-        sheet.cell(
-            row=offset,
-            column=2,
-            value=values.get(field['key'], '') or None,
-        )
-
-    sheet.column_dimensions['A'].width = 34
-    sheet.column_dimensions['B'].width = 18
-    sheet.freeze_panes = f'A{header_row + 1}'
-
-    guide = workbook.create_sheet('Guide')
-    guide['A1'] = 'Item'
-    guide['B1'] = 'What it means'
-    for cell in ('A1', 'B1'):
-        guide[cell].font = _HEADER_FONT
-        guide[cell].fill = _HEADER_FILL
-    for row_index, field in enumerate(fields, start=2):
-        guide.cell(row=row_index, column=1, value=field['label'])
-        guide.cell(row=row_index, column=2, value=field['help'])
-        guide.cell(row=row_index, column=1).font = _LABEL_FONT
-
-    start = len(fields) + 3
-    guide.cell(row=start, column=1, value='How to use this workbook').font = (
-        _LABEL_FONT
-    )
-    instructions = [
-        'Keep the labels in column A exactly as they are.',
-        'Put each value in column B beside its label.',
-        'Labels missing from the workbook keep their saved value.',
-        'Save the file as .xlsx and upload it on the dataset edit page.',
-    ]
-    for offset, line in enumerate(instructions, start=start + 1):
-        guide.cell(row=offset, column=1, value=f'{offset - start}. {line}')
-
-    guide.column_dimensions['A'].width = 28
-    guide.column_dimensions['B'].width = 52
-
-    buffer = BytesIO()
-    workbook.save(buffer)
-    workbook.close()
-    buffer.seek(0)
-    return buffer
-
-
-def build_rows_template(office, dataset, rows=None):
-    """Build a starter workbook with the implementation column headers."""
-    columns = dataset['columns']
-    workbook = Workbook()
-    sheet = workbook.active
-    sheet.title = 'Implementation'
-
-    sheet['A1'] = dataset['label']
-    sheet['A1'].font = Font(bold=True, size=12, color='1F3C88')
-    sheet['A2'] = office.name
-    sheet['A2'].font = Font(italic=True, color='3D4D7D')
-
-    header_row = 3
-    for index, column in enumerate(columns, start=1):
-        cell = sheet.cell(row=header_row, column=index, value=column['label'])
-        cell.font = _HEADER_FONT
-        cell.fill = _HEADER_FILL
-        cell.alignment = Alignment(
-            horizontal='center',
-            vertical='center',
-            wrap_text=True,
-        )
-
-    for record_index, record in enumerate(rows or [], start=header_row + 1):
-        for column_index, column in enumerate(columns, start=1):
-            value = record.get(column['key'], '')
-            if value:
-                sheet.cell(
-                    row=record_index,
-                    column=column_index,
-                    value=value,
-                )
-
-    widths = {
-        'slots': 13,
-        'indicative_date': 18,
-        'implementation_date': 22,
-        'trainer': 28,
-        'status': 20,
-    }
-    for index, column in enumerate(columns, start=1):
-        letter = get_column_letter(index)
-        sheet.column_dimensions[letter].width = widths.get(column['key'], 20)
-        sheet.cell(row=header_row, column=index).alignment = Alignment(
-            horizontal='center',
-            vertical='center',
-            wrap_text=True,
-        )
-    sheet.row_dimensions[header_row].height = 30
-    sheet.freeze_panes = f'A{header_row + 1}'
-
-    guide = workbook.create_sheet('Guide')
-    guide['A1'] = 'Column'
-    guide['B1'] = 'What it means'
-    for cell in ('A1', 'B1'):
-        guide[cell].font = _HEADER_FONT
-        guide[cell].fill = _HEADER_FILL
-    for row_index, column in enumerate(columns, start=2):
-        guide.cell(row=row_index, column=1, value=column['label'])
-        guide.cell(row=row_index, column=2, value=column['help'])
-        guide.cell(row=row_index, column=1).font = _LABEL_FONT
-
-    start = len(columns) + 3
-    guide.cell(row=start, column=1, value='How to use this workbook').font = (
-        _LABEL_FONT
-    )
-    instructions = [
-        'Keep the column headers on row 3 exactly as they are.',
-        'Add one row per training implementation below the headers.',
-        'Columns may be reordered; the app matches them by header name.',
-        'Save the file as .xlsx and upload it on the dataset edit page.',
-    ]
-    for offset, line in enumerate(instructions, start=start + 1):
-        guide.cell(row=offset, column=1, value=f'{offset - start}. {line}')
-
-    guide.column_dimensions['A'].width = 26
-    guide.column_dimensions['B'].width = 62
-
-    buffer = BytesIO()
-    workbook.save(buffer)
-    workbook.close()
-    buffer.seek(0)
-    return buffer

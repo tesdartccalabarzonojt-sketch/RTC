@@ -1,4 +1,4 @@
-import { select, selectAll } from '../../core/dom.js';
+import { readJson, select, selectAll } from '../../core/dom.js';
 import { BokehField } from '../../effects/BokehField.js';
 import { LogoAnimation } from '../../effects/LogoAnimation.js';
 import { Parallax } from '../../effects/Parallax.js';
@@ -7,6 +7,7 @@ import { AccountMenu } from '../../ui/AccountMenu.js';
 import { DatasetTriggers } from '../../ui/DatasetTriggers.js';
 import { DockActions } from '../../ui/DockActions.js';
 import { NotificationView } from '../../ui/NotificationView.js';
+import { SheetAutoRefresh } from '../../ui/SheetAutoRefresh.js';
 
 /**
  * Composition root for the Compliance Audit page. Concrete components are
@@ -52,6 +53,16 @@ export function createComplianceAudit({ root = document, container = document.bo
                 items: selectAll('[data-dock-action]', root),
                 notifier: notification,
             }).start();
+
+            const watch = readJson('#sheet-watch', root);
+            if (watch) {
+                new SheetAutoRefresh({
+                    url: watch.url,
+                    version: watch.version,
+                    interval: watch.interval,
+                    isBusy: () => Boolean(select('dialog[open]', root)),
+                }).start();
+            }
 
             console.log('Compliance Audit workspace loaded successfully.');
             return this;

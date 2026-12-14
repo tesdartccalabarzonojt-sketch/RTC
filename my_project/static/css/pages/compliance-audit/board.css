@@ -23,6 +23,18 @@
     min-width: 0;
 }
 
+.audit-board__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.audit-board__edit {
+    white-space: nowrap;
+}
+
 .audit-board__eyebrow {
     font-size: 0.66rem;
     font-weight: 700;

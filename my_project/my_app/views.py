@@ -1,18 +1,30 @@
+import json
 from copy import deepcopy
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import FileResponse, Http404
+from django.core.files.base import ContentFile
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 
-from . import excel, permissions
+from . import autosync, excel, permissions, sheets
+from . import rtc_meet as rtc_meet_domain
 from .compliance_audit import COMPLIANCE_AUDIT
 from .entries import entry_map, note_for, value_for
-from .forms import DatasetWorkbookForm, StaffCreateForm
+from .forms import (
+    ComplianceAuditWorkbookForm,
+    DatasetSheetForm,
+    DatasetWorkbookForm,
+    StaffCreateForm,
+)
 from .models import DatasetEntry, Office, StaffProfile
 from .navigation import MODULES
 from .offices import get_dataset
@@ -51,6 +63,33 @@ def _annotate(card, entries, office_keys, request, office_key, dataset_key, valu
         card[value_field] = value_for(entries, office_key, dataset_key)
 
 
+def _sheet_watch():
+    """Return the config that lets a workspace refresh itself."""
+    return {
+        'url': reverse('sheet_status'),
+        'version': autosync.revision(),
+        'interval': autosync.POLL_INTERVAL_MS,
+    }
+
+
+@never_cache
+def sheet_status(request):
+    """Re-import stale Google Sheets and report the saved-data fingerprint.
+
+    Workspace pages poll this endpoint so an open tab reloads itself when a
+    linked spreadsheet changes. The actual download is throttled by
+    :mod:`my_app.autosync`, so polling never hammers Google.
+    """
+    autosync.refresh_linked_sheets()
+    return JsonResponse(
+        {
+            'version': autosync.revision(),
+            'synced_at': timezone.now().isoformat(),
+        }
+    )
+
+
+@never_cache
 def home(request):
     """Render the dashboard; menu entries come from the navigation config."""
     modules = MODULES
@@ -67,8 +106,100 @@ def home(request):
     )
 
 
+def rtc_meet(request):
+    """Render the RTC-MEET workspace; anonymous visitors get a read-only preview."""
+    return render(
+        request,
+        'pages/rtc_meet.html',
+        {
+            'rtc_meet_data': rtc_meet_domain.serialize_state(),
+            'rtc_meet_config': rtc_meet_domain.build_config(request),
+            'rtc_meet_access': rtc_meet_domain.ACCESS_SUMMARY,
+        },
+    )
+
+
+@require_POST
+def rtc_meet_api(request):
+    """Apply one RTC-MEET register change and return the refreshed registers.
+
+    Staff may create meetings, create action items, and record action progress.
+    Only administrators may approve a meeting. Anonymous and unassigned accounts
+    are read-only and receive a JSON 403 instead of a redirect, because the page
+    calls this endpoint with ``fetch``.
+    """
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {'ok': False, 'error': 'Sign in to update the RTC-MEET register.'},
+            status=403,
+        )
+
+    try:
+        payload = json.loads(request.body or b'{}')
+    except (TypeError, ValueError, UnicodeDecodeError):
+        return JsonResponse(
+            {'ok': False, 'error': 'Invalid request payload.'},
+            status=400,
+        )
+
+    if not isinstance(payload, dict):
+        return JsonResponse(
+            {'ok': False, 'error': 'Invalid request payload.'},
+            status=400,
+        )
+
+    action = payload.get('action')
+    is_member = permissions.can_register_meetings(request.user)
+
+    if not is_member:
+        return JsonResponse(
+            {
+                'ok': False,
+                'error': 'Your account has read-only RTC-MEET access.',
+            },
+            status=403,
+        )
+
+    try:
+        if action == 'meeting-create':
+            reference = rtc_meet_domain.create_meeting(request.user, payload)
+        elif action == 'meeting-approve':
+            if not permissions.is_admin(request.user):
+                return JsonResponse(
+                    {
+                        'ok': False,
+                        'error': 'Only administrators can approve meetings.',
+                    },
+                    status=403,
+                )
+            reference = rtc_meet_domain.approve_meeting(
+                request.user,
+                payload.get('reference'),
+            )
+        elif action == 'action-create':
+            reference = rtc_meet_domain.create_action(request.user, payload)
+        elif action == 'action-update':
+            reference = rtc_meet_domain.update_action(
+                request.user,
+                payload.get('reference'),
+                payload,
+            )
+        else:
+            return JsonResponse(
+                {'ok': False, 'error': 'Unknown register action.'},
+                status=400,
+            )
+    except ValueError as error:
+        return JsonResponse({'ok': False, 'error': str(error)}, status=400)
+
+    state = rtc_meet_domain.serialize_state()
+    return JsonResponse({'ok': True, 'created': reference, **state})
+
+
+@never_cache
 def registrar(request):
     """Render the Programs workspace from the registrar config."""
+    autosync.refresh_linked_sheets(ttl=autosync.PAGE_SYNC_TTL)
     data = deepcopy(REGISTRAR)
     entries = entry_map()
     editable = permissions.staff_office_keys(request.user)
@@ -129,11 +260,17 @@ def registrar(request):
     for program in data['programs']:
         program['value'] = values.get(program['key']) or '\u2014'
 
-    return render(request, 'pages/registrar.html', {'registrar': data})
+    return render(
+        request,
+        'pages/registrar.html',
+        {'registrar': data, 'sheet_watch': _sheet_watch()},
+    )
 
 
+@never_cache
 def special_clients(request):
     """Render the Special Clients workspace from the special clients config."""
+    autosync.refresh_linked_sheets(ttl=autosync.PAGE_SYNC_TTL)
     data = deepcopy(SPECIAL_CLIENTS)
     entries = entry_map()
     editable = permissions.staff_office_keys(request.user)
@@ -230,12 +367,13 @@ def special_clients(request):
     return render(
         request,
         'pages/special_clients.html',
-        {'special_clients': data},
+        {'special_clients': data, 'sheet_watch': _sheet_watch()},
     )
 
 
 def utpras(request, tab=None):
     """Render the UTPRAS workspace."""
+    autosync.refresh_linked_sheets(ttl=autosync.PAGE_SYNC_TTL)
     data = deepcopy(UTPRAS)
     active_tab = tab or data['default_tab']
     entries = entry_map()
@@ -377,7 +515,10 @@ def utpras(request, tab=None):
         mcc = 0
         rpl = 0
         for index, row in enumerate(rows):
-            raw = str(row.get('certificate_status', '') or row.get('status', '') or row.get('programs', '')).strip()
+            raw = str(
+                row.get('certificate_status', '')
+                or row.get('status', '')
+            ).strip()
             status = raw.upper()
             normalized = raw
             if 'MCC' in status:
@@ -428,15 +569,66 @@ def utpras(request, tab=None):
                 view['dataset']['total_rows'] = len(source_rows)
         view['count']['value'] = str(len(rows))
 
-    return render(request, 'pages/utpras.html', {'utpras': data, 'active_tab': active_tab, 'active_view': view})
+        # Registered diploma chart: one bar per year issued.
+        year_counts = {}
+        for row in rows:
+            issued = str(row.get('date_issued', '')).strip()
+            year = issued[:4] if issued[:4].isdigit() else 'No date'
+            year_counts[year] = year_counts.get(year, 0) + 1
+        ordered = sorted(
+            year_counts.items(),
+            key=lambda item: (item[0] == 'No date', item[0]),
+        )
+        chart_total = len(rows)
+        palette = ['#4169e1', '#5b8def', '#2f55c8', '#7ea3f2', '#1f3f99', '#89b5ff']
+        chart_items = []
+        for index, (label, value) in enumerate(ordered):
+            pct = (value / chart_total * 100) if chart_total else 0
+            chart_items.append({
+                'label': label,
+                'count_display': str(value),
+                'percent': round(pct, 1),
+                'percent_display': str(int(pct)) if float(f"{pct:.1f}") == int(pct) else f"{pct:.1f}",
+                'width': f"{pct:.2f}",
+                'color': palette[index % len(palette)],
+            })
+        view['diploma_chart'] = {'items': chart_items, 'total': str(chart_total)}
+
+    return render(
+        request,
+        'pages/utpras.html',
+        {
+            'utpras': data,
+            'active_tab': active_tab,
+            'active_view': view,
+            'sheet_watch': _sheet_watch(),
+        },
+    )
 
 
+@never_cache
 def compliance_audit(request, tab=None):
     """Render the Compliance Audit workspace; each dataset tab has its own URL."""
+    autosync.refresh_linked_sheets(ttl=autosync.PAGE_SYNC_TTL)
     data = deepcopy(COMPLIANCE_AUDIT)
     active_tab = tab or data['default_tab']
     entries = entry_map()
     editable = permissions.staff_office_keys(request.user)
+    audit_names = {'assessment': 'Assessment', 'utpras': 'UTPRAS'}
+    editable_audit = [
+        audit_names[office_key]
+        for office_key in ('assessment', 'utpras')
+        if permissions.can_edit_office(request.user, office_key)
+    ]
+    data['can_edit_audit'] = bool(editable_audit)
+    data['edit_label'] = (
+        f"Edit {' & '.join(editable_audit)}" if editable_audit else ''
+    )
+    data['edit_url'] = (
+        f"{reverse('compliance_audit_edit')}?{urlencode({'next': request.path})}"
+        if editable_audit
+        else ''
+    )
 
     def _number(text):
         try:
@@ -562,8 +754,217 @@ def compliance_audit(request, tab=None):
     return render(
         request,
         'pages/compliance_audit.html',
-        {'compliance_audit': data, 'active_tab': active_tab},
+        {
+            'compliance_audit': data,
+            'active_tab': active_tab,
+            'sheet_watch': _sheet_watch(),
+        },
     )
+
+
+AUDIT_DATASETS = (('assessment', 'dataset'), ('utpras', 'dataset'))
+
+
+@login_required
+@never_cache
+def compliance_audit_edit(request):
+    """Edit the Assessment and UTPRAS audit datasets from one screen.
+
+    One Edit button on the Compliance Audit page opens this editor. A single
+    workbook (one worksheet per dataset) or one Google Sheet link updates both
+    tabs, so a spreadsheet that holds Assessment and UTPRAS worksheets can be
+    synced once. Accounts that can edit only one office see and update only
+    that office's dataset.
+    """
+    pairs = []
+    for office_key, dataset_key in AUDIT_DATASETS:
+        if not permissions.can_edit_office(request.user, office_key):
+            continue
+        meta = get_dataset(office_key, dataset_key)
+        office = Office.objects.filter(key=office_key).first()
+        if meta is None or office is None:
+            continue
+        entry = DatasetEntry.objects.filter(
+            office=office,
+            key=dataset_key,
+        ).first()
+        pairs.append(
+            {
+                'office': office,
+                'meta': meta,
+                'entry': entry,
+            }
+        )
+
+    if not pairs:
+        raise PermissionDenied
+
+    linked = [
+        pair['entry']
+        for pair in pairs
+        if pair['entry'] is not None and pair['entry'].sheet_url
+    ]
+    if request.method == 'GET' and linked:
+        autosync.refresh_linked_sheets(
+            entries=linked,
+            ttl=autosync.PAGE_SYNC_TTL,
+        )
+
+    next_url = request.POST.get('next') or request.GET.get('next') or ''
+    next_allowed = bool(next_url) and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+    )
+    redirect_to = next_url if next_allowed else reverse('compliance_audit')
+    metas = [pair['meta'] for pair in pairs]
+
+    def _render(upload_form=None, sheet_form=None):
+        if upload_form is None:
+            upload_form = ComplianceAuditWorkbookForm(datasets=metas)
+        if sheet_form is None:
+            sheet_form = DatasetSheetForm(
+                initial={
+                    'sheet_url': next(
+                        (
+                            pair['entry'].sheet_url
+                            for pair in pairs
+                            if pair['entry'] and pair['entry'].sheet_url
+                        ),
+                        '',
+                    )
+                }
+            )
+        return render(
+            request,
+            'pages/compliance_audit_edit.html',
+            {
+                'pairs': pairs,
+                'upload_form': upload_form,
+                'sheet_form': sheet_form,
+                'next': next_url if next_allowed else '',
+                'back_url': redirect_to,
+            },
+        )
+
+    if request.method == 'POST' and request.POST.get('action') == 'disconnect_sheet':
+        for pair in pairs:
+            entry = pair['entry']
+            if entry is None or not entry.sheet_url:
+                continue
+            entry.sheet_url = ''
+            entry.sheet_tab = ''
+            entry.sheet_synced_at = None
+            entry.value = ''
+            entry.rows = []
+            entry.updated_by = request.user
+            entry.save(
+                update_fields=(
+                    'sheet_url',
+                    'sheet_tab',
+                    'sheet_synced_at',
+                    'value',
+                    'rows',
+                    'updated_by',
+                    'updated_at',
+                )
+            )
+        return redirect(redirect_to)
+
+    if request.method == 'POST' and request.POST.get('action') == 'remove_workbook':
+        for pair in pairs:
+            entry = pair['entry']
+            if entry is None:
+                continue
+            if entry.workbook:
+                entry.workbook.delete(save=False)
+            entry.workbook = None
+            entry.workbook_name = ''
+            entry.value = ''
+            entry.rows = []
+            entry.note = ''
+            entry.updated_by = request.user
+            entry.save()
+        return redirect(redirect_to)
+
+    if request.method == 'POST' and request.POST.get('action') == 'sync_sheet':
+        sheet_form = DatasetSheetForm(request.POST)
+        if sheet_form.is_valid():
+            sheet_url = sheet_form.cleaned_data['sheet_url']
+            try:
+                buffer = sheets.fetch_workbook(sheet_url)
+                parsed = {}
+                for pair in pairs:
+                    meta = pair['meta']
+                    try:
+                        parsed[meta['office']] = sheets.parse_workbook(
+                            meta,
+                            BytesIO(buffer.getvalue()),
+                        )
+                    except ValueError as error:
+                        raise ValueError(
+                            f'{meta["label"]}: {error}'
+                        ) from None
+            except ValueError as error:
+                sheet_form.add_error('sheet_url', str(error))
+            else:
+                synced_at = timezone.now()
+                for pair in pairs:
+                    meta = pair['meta']
+                    entry = pair['entry']
+                    if entry is None:
+                        entry = DatasetEntry(
+                            office=pair['office'],
+                            key='dataset',
+                        )
+                    if entry.workbook:
+                        entry.workbook.delete(save=False)
+                    entry.workbook = None
+                    entry.workbook_name = ''
+                    data = parsed[meta['office']]
+                    entry.value = ''
+                    entry.rows = data['rows']
+                    entry.sheet_url = sheet_url
+                    entry.sheet_tab = data['sheet'] or ''
+                    entry.sheet_synced_at = synced_at
+                    entry.updated_by = request.user
+                    entry.save()
+                return redirect(redirect_to)
+        return _render(sheet_form=sheet_form)
+
+    if request.method == 'POST':
+        upload_form = ComplianceAuditWorkbookForm(
+            request.POST,
+            request.FILES,
+            datasets=metas,
+        )
+        if upload_form.is_valid():
+            uploaded = upload_form.cleaned_data['workbook']
+            data = uploaded.read()
+            filename = Path(uploaded.name).name
+            for pair in pairs:
+                meta = pair['meta']
+                entry = pair['entry']
+                if entry is None:
+                    entry = DatasetEntry(
+                        office=pair['office'],
+                        key='dataset',
+                    )
+                if entry.workbook:
+                    entry.workbook.delete(save=False)
+                entry.workbook.save(filename, ContentFile(data), save=False)
+                entry.workbook_name = filename
+                entry.value = ''
+                entry.rows = upload_form.parsed[meta['office']]['rows']
+                entry.note = upload_form.cleaned_data['note']
+                entry.sheet_url = ''
+                entry.sheet_tab = ''
+                entry.sheet_synced_at = None
+                entry.updated_by = request.user
+                entry.save()
+            return redirect(redirect_to)
+        return _render(upload_form=upload_form)
+
+    return _render()
 
 
 def startup(request):
@@ -577,6 +978,7 @@ def learn_more(request):
 
 
 @login_required
+@never_cache
 def dataset_edit(request, office_key, dataset_key):
     """Download/upload the Excel workbook that backs one office dataset."""
     meta = get_dataset(office_key, dataset_key)
@@ -594,6 +996,12 @@ def dataset_edit(request, office_key, dataset_key):
         office=office,
         key=dataset_key,
     ).first()
+
+    if request.method == 'GET' and entry is not None and entry.sheet_url:
+        autosync.refresh_linked_sheets(
+            entries=[entry],
+            ttl=autosync.PAGE_SYNC_TTL,
+        )
 
     next_url = request.POST.get('next') or request.GET.get('next') or ''
     next_allowed = bool(next_url) and url_has_allowed_host_and_scheme(
@@ -617,6 +1025,110 @@ def dataset_edit(request, office_key, dataset_key):
             return list(wb.sheetnames)
         except Exception:
             return []
+
+    sheet_form = DatasetSheetForm(
+        initial={
+            'sheet_url': entry.sheet_url if entry else '',
+            'sheet_tab': entry.sheet_tab if entry else '',
+        }
+    )
+
+    def _render_editor(form=None):
+        if form is None:
+            form = DatasetWorkbookForm(
+                initial={'note': entry.note if entry else ''},
+                columns=meta.get('columns'),
+                fields=meta.get('fields'),
+                field_values=field_values,
+            )
+        return render(
+            request,
+            'pages/dataset_edit.html',
+            {
+                'office': office,
+                'dataset': meta,
+                'entry': entry,
+                'form': form,
+                'sheet_form': sheet_form,
+                'next': next_url if next_allowed else '',
+                'back_url': next_url if next_allowed else reverse('home'),
+                'workbook_url': reverse(
+                    'dataset_workbook',
+                    args=[office_key, dataset_key],
+                ),
+                'workbook_sheets': _workbook_sheet_names(entry),
+            },
+        )
+
+    if request.method == 'POST' and request.POST.get('action') == 'disconnect_sheet':
+        if entry is not None and entry.sheet_url:
+            entry.sheet_url = ''
+            entry.sheet_tab = ''
+            entry.sheet_synced_at = None
+            entry.value = ''
+            entry.rows = []
+            entry.updated_by = request.user
+            entry.save(
+                update_fields=(
+                    'sheet_url',
+                    'sheet_tab',
+                    'sheet_synced_at',
+                    'value',
+                    'rows',
+                    'updated_by',
+                    'updated_at',
+                )
+            )
+        return redirect(next_url if next_allowed else 'home')
+
+    if request.method == 'POST' and request.POST.get('action') == 'sync_sheet':
+        sheet_form = DatasetSheetForm(request.POST)
+        if sheet_form.is_valid():
+            sheet_url = sheet_form.cleaned_data['sheet_url']
+            sheet_tab = sheet_form.cleaned_data['sheet_tab']
+            try:
+                parsed = sheets.parse_dataset(
+                    meta,
+                    sheet_url,
+                    field_values=field_values,
+                    sheet_tab=sheet_tab,
+                )
+            except sheets.WorksheetError as error:
+                sheet_form.add_error('sheet_tab', str(error))
+            except ValueError as error:
+                sheet_form.add_error('sheet_url', str(error))
+            else:
+                if entry is None:
+                    entry = DatasetEntry(office=office, key=dataset_key)
+                # The sheet becomes the source of truth: drop any uploaded
+                # workbook so downloads and re-syncs cannot show stale rows.
+                if entry.workbook:
+                    entry.workbook.delete(save=False)
+                entry.workbook = None
+                entry.workbook_name = ''
+                if meta.get('columns'):
+                    entry.value = ''
+                    entry.rows = parsed['rows']
+                elif meta.get('fields'):
+                    entry.value = ''
+                    entry.rows = [
+                        {
+                            'key': field['key'],
+                            'label': field['label'],
+                            'value': parsed['fields'].get(field['key'], ''),
+                        }
+                        for field in meta['fields']
+                    ]
+                else:
+                    entry.rows = []
+                    entry.value = parsed['value']
+                entry.sheet_url = sheet_url
+                entry.sheet_tab = parsed.get('sheet') or ''
+                entry.sheet_synced_at = timezone.now()
+                entry.updated_by = request.user
+                entry.save()
+                return redirect(next_url if next_allowed else 'home')
+        return _render_editor()
 
     if request.method == 'POST' and request.POST.get('action') == 'remove_workbook':
         if entry is None:
@@ -709,20 +1221,7 @@ def dataset_edit(request, office_key, dataset_key):
                 )
                 form.add_error(None, f'Could not remove worksheet: {exc}')
         # fall through to render with form errors
-        return render(
-            request,
-            'pages/dataset_edit.html',
-            {
-                'office': office,
-                'dataset': meta,
-                'entry': entry,
-                'form': form,
-                'next': next_url if next_allowed else '',
-                'back_url': next_url if next_allowed else reverse('home'),
-                'workbook_url': reverse('dataset_workbook', args=[office_key, dataset_key]),
-                'workbook_sheets': _workbook_sheet_names(entry),
-            },
-        )
+        return _render_editor(form)
 
     if request.method == 'POST':
         form = DatasetWorkbookForm(
@@ -757,6 +1256,9 @@ def dataset_edit(request, office_key, dataset_key):
                 entry.rows = []
                 entry.value = form.parsed_value
             entry.note = form.cleaned_data['note']
+            entry.sheet_url = ''
+            entry.sheet_tab = ''
+            entry.sheet_synced_at = None
             entry.updated_by = request.user
             entry.save()
             return redirect(next_url if next_allowed else 'home')
@@ -768,29 +1270,12 @@ def dataset_edit(request, office_key, dataset_key):
             field_values=field_values,
         )
 
-    workbook_sheets = _workbook_sheet_names(entry)
-    return render(
-        request,
-        'pages/dataset_edit.html',
-        {
-            'office': office,
-            'dataset': meta,
-            'entry': entry,
-            'form': form,
-            'next': next_url if next_allowed else '',
-            'back_url': next_url if next_allowed else reverse('home'),
-            'workbook_url': reverse(
-                'dataset_workbook',
-                args=[office_key, dataset_key],
-            ),
-            'workbook_sheets': workbook_sheets,
-        },
-    )
+    return _render_editor(form)
 
 
 @login_required
 def dataset_workbook(request, office_key, dataset_key):
-    """Download the current workbook, or a template when none is uploaded."""
+    """Download the uploaded workbook for one dataset."""
     meta = get_dataset(office_key, dataset_key)
     if meta is None:
         raise Http404('Unknown dataset')
@@ -804,40 +1289,19 @@ def dataset_workbook(request, office_key, dataset_key):
 
     entry = DatasetEntry.objects.filter(office=office, key=dataset_key).first()
 
-    if entry and entry.workbook:
-        filename = (
-            Path(entry.workbook_name).name
-            if entry.workbook_name
-            else excel.workbook_filename(office_key, dataset_key)
-        )
-        return FileResponse(
-            entry.workbook.open('rb'),
-            content_type=excel.XLSX_CONTENT_TYPE,
-            as_attachment=True,
-            filename=filename,
-        )
+    if entry is None or not entry.workbook:
+        raise Http404('No workbook uploaded')
 
-    field_values = {
-        row.get('key'): row.get('value', '')
-        for row in (entry.rows if entry else [])
-        if row.get('key')
-    }
-    template = excel.build_template(
-        office,
-        meta,
-        value=entry.value if entry else '',
-        rows=entry.rows if entry else [],
-        fields=field_values,
+    filename = (
+        Path(entry.workbook_name).name
+        if entry.workbook_name
+        else excel.workbook_filename(office_key, dataset_key)
     )
     return FileResponse(
-        template,
+        entry.workbook.open('rb'),
         content_type=excel.XLSX_CONTENT_TYPE,
         as_attachment=True,
-        filename=excel.workbook_filename(
-            office_key,
-            dataset_key,
-            suffix='-template',
-        ),
+        filename=filename,
     )
 
 

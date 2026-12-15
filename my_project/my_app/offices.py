@@ -246,11 +246,29 @@ OFFICES = [
                 'columns': [
                     {'key': 'program', 'label': 'Program Title', 'help': 'Program or qualification with MCC/RPL recognition.', 'aliases': ['PROGRAM TITLE', 'Program Title', 'Program', 'Qualification', 'Program/Qualification', 'Program Area']},
                     {'key': 'duration', 'label': 'Duration', 'help': 'Training duration.', 'required': False, 'aliases': ['DURATION', 'Training Duration']},
-                    {'key': 'recognition_no', 'label': 'Recognition No. (MCC)', 'help': 'MCC or RPL recognition number.', 'required': False, 'aliases': ['RECOGNITION NO. (MCC)', 'Recognition No. (MCC)', 'Recognition No', 'Recognition Number', 'Registration No. (CTPR)', 'CTPR']},
+                    {'key': 'recognition_no', 'label': 'Recognition No. (MCC)', 'help': 'MCC or RPL recognition number.', 'required': False, 'aliases': ['RECOGNITION NO. (MCC)', 'Recognition No. (MCC)', 'Recognition No. (RPL)', 'Recognition No', 'Recognition Number', 'Registration No. (CTPR)', 'CTPR']},
                     {'key': 'certificate_status', 'label': 'Certificate Status', 'help': 'Recognition type (e.g., MCC, RPL).', 'required': False, 'aliases': ['Certificate Status', 'Certificate status', 'Status', 'Authority', 'Recognition Type', 'Type']},
                     {'key': 'date_issued', 'label': 'Date Issued', 'help': 'Date the recognition was issued.', 'required': False, 'aliases': ['DATE ISSUED', 'Date Issued', 'Issued Date', 'Date']},
                     {'key': 'reissued_date', 'label': 'Re-Issued Date', 'help': 'Date the recognition was re-issued.', 'required': False, 'aliases': ['RE-ISSUED DATE', 'Re-Issued Date', 'Reissued Date']},
                     {'key': 'validity_date', 'label': 'Validity Date', 'help': 'Date the recognition expires.', 'required': False, 'aliases': ['VALIDITY DATE', 'Validity Date', 'Valid Until']},
+                ],
+            },
+            {
+                'key': 'mcc',
+                'label': 'MCC dataset',
+                'columns': [
+                    {'key': 'number', 'label': 'No.', 'help': 'Record number.', 'required': False, 'aliases': ['NO.', 'No', 'Number', '#']},
+                    {'key': 'program', 'label': 'Qualification Title', 'help': 'MCC qualification title.', 'aliases': ['QUALIFICATION TITLE', 'Qualification Title', 'PROGRAM TITLE', 'Program Title', 'Program', 'Qualification', 'Program/Qualification', 'Program Area']},
+                    {'key': 'date_issued', 'label': 'Date Issued', 'help': 'Date the MCC recognition was issued.', 'required': False, 'aliases': ['DATE ISSUED', 'Date Issued', 'Issued Date', 'Date']},
+                ],
+            },
+            {
+                'key': 'rpl',
+                'label': 'RPL dataset',
+                'columns': [
+                    {'key': 'number', 'label': 'No.', 'help': 'Record number.', 'required': False, 'aliases': ['NO.', 'No', 'Number', '#']},
+                    {'key': 'program', 'label': 'Qualification Title', 'help': 'RPL qualification title.', 'aliases': ['QUALIFICATION TITLE', 'Qualification Title', 'Program Title', 'PROGRAM TITLE', 'Program', 'Qualification', 'Program/Qualification', 'Program Area']},
+                    {'key': 'certificate_authority', 'label': 'Certificate of Authority', 'help': 'Certificate of authority / recognition details.', 'required': False, 'aliases': ['CERTIFICATE OF AUTHORITY', 'Certificate of Authority', 'Certificate Status', 'Certificate status', 'Authority', 'Recognition Type', 'Type', 'Status']},
                 ],
             },
             # Registered Diploma

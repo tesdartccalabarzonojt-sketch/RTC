@@ -33,6 +33,7 @@ urlpatterns = [
         name='special_clients',
     ),
     path('utpras/', views.utpras, name='utpras'),
+    path('utpras/edit/', views.utpras_edit, name='utpras_edit'),
     path('utpras/mcc-rpl/', views.utpras, {'tab': 'mcc-rpl'}, name='utpras_mcc_rpl'),
     path('utpras/registered-diploma/', views.utpras, {'tab': 'registered-diploma'}, name='utpras_registered_diploma'),
     path('compliance-audit/', views.compliance_audit, name='compliance_audit'),

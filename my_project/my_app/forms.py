@@ -259,21 +259,16 @@ class DatasetWorkbookForm(forms.Form):
         return upload
 
 
-class ComplianceAuditWorkbookForm(forms.Form):
-    """Uploads one workbook for the Assessment and UTPRAS datasets.
+class MultiDatasetWorkbookForm(forms.Form):
+    """Uploads one workbook for several tabular datasets.
 
-    The Compliance Audit page edits both tabs from one screen, so a single
-    workbook may hold an Assessment worksheet and a UTPRAS worksheet. Every
-    accessible dataset reads the worksheet whose headers match it; the upload
-    is rejected as a whole when one dataset has no readable rows.
+    A single workbook may hold one worksheet per dataset. Every accessible
+    dataset reads the worksheet whose headers match it; the upload is rejected
+    as a whole when one dataset has no readable rows.
     """
 
     workbook = forms.FileField(
         label='Excel workbook',
-        help_text=(
-            'Add the Assessment and UTPRAS worksheets to one .xlsx file, '
-            'then upload it here.'
-        ),
         widget=forms.ClearableFileInput(
             attrs={'accept': '.xlsx', 'class': 'workbook-input'}
         ),
@@ -289,10 +284,12 @@ class ComplianceAuditWorkbookForm(forms.Form):
         ),
     )
 
-    def __init__(self, *args, datasets=None, **kwargs):
+    def __init__(self, *args, datasets=None, workbook_help=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.datasets = datasets or []
         self.parsed = {}
+        if workbook_help:
+            self.fields['workbook'].help_text = workbook_help
 
     def clean_workbook(self):
         upload = self.cleaned_data['workbook']
@@ -313,7 +310,11 @@ class ComplianceAuditWorkbookForm(forms.Form):
                 sheet_name = excel.choose_sheet(
                     buffer,
                     meta['columns'],
-                    preferred=meta.get('office', ''),
+                    preferred=[
+                        meta.get('key', ''),
+                        meta.get('label', ''),
+                        meta.get('office', ''),
+                    ],
                 )
                 buffer.seek(0)
                 rows = excel.read_rows(
@@ -333,10 +334,24 @@ class ComplianceAuditWorkbookForm(forms.Form):
                 raise forms.ValidationError(
                     'That file could not be read as an Excel workbook.'
                 ) from None
-            self.parsed[meta['office']] = {
+            self.parsed[(meta['office'], meta['key'])] = {
                 'rows': rows,
                 'sheet': sheet_name,
             }
 
         upload.seek(0)
         return upload
+
+
+class ComplianceAuditWorkbookForm(MultiDatasetWorkbookForm):
+    """Backwards-compatible name for the combined audit workbook form."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault(
+            'workbook_help',
+            (
+                'Add the Assessment and UTPRAS worksheets to one .xlsx file, '
+                'then upload it here.'
+            ),
+        )
+        super().__init__(*args, **kwargs)

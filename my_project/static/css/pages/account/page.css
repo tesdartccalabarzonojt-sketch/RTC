@@ -225,9 +225,23 @@
 .workbook-sheet-select select:disabled { opacity: .6; cursor: not-allowed; }
 
 /* Google Sheet connection */
+.editor-sheet-list {
+    margin-top: 18px;
+    display: grid;
+    gap: 14px;
+}
+.editor-sheet-list__head { padding: 4px 2px; }
+.editor-sheet__dataset {
+    margin: 0 0 4px;
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--royal-700);
+}
 .editor-sheet {
     position: relative;
-    margin-top: 18px;
+    margin-top: 0;
     padding: 20px;
     border-radius: 18px;
     border: 1px solid var(--line);

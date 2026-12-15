@@ -23,6 +23,7 @@ from .forms import (
     ComplianceAuditWorkbookForm,
     DatasetSheetForm,
     DatasetWorkbookForm,
+    MultiDatasetWorkbookForm,
     StaffCreateForm,
 )
 from .models import DatasetEntry, Office, StaffProfile
@@ -387,6 +388,18 @@ def utpras(request, tab=None):
 
     can_edit_tab = 'utpras' in editable
     data['section_badge_editable'] = can_edit_tab
+    data['can_edit_utpras'] = can_edit_tab
+    data['edit_url'] = (
+        f"{reverse('utpras_edit')}?{urlencode({'next': request.path, 'tab': active_tab})}"
+        if can_edit_tab
+        else ''
+    )
+    labels = {
+        'registered': 'Edit Registered Programs',
+        'mcc-rpl': 'Edit MCC and RPL',
+        'registered-diploma': 'Edit Registered Diploma',
+    }
+    data['edit_label'] = labels.get(active_tab, 'Edit UTPRAS data') if can_edit_tab else ''
 
     view = data['views'][active_tab]
     section = view['section']
@@ -494,62 +507,152 @@ def utpras(request, tab=None):
             f"{item['color']} {item['start']:.2f}% {item['end']:.2f}%" for item in chart_rows
         ) + ');' if chart_rows else ''
     elif active_tab == 'mcc-rpl':
-        rows = _annotate_table(view['dataset'], 'mcc_rpl')
-        meta = get_dataset('utpras', 'mcc_rpl')
-        entry = entries.get(('utpras', 'mcc_rpl'))
-        expected_keys = [c['key'] for c in (meta.get('columns', []) if meta else [])]
-        if rows and entry and entry.workbook and meta and any(k not in rows[0] for k in expected_keys):
-            try:
-                with entry.workbook.open('rb') as workbook_file:
-                    rows = excel.read_rows(workbook_file, meta.get('columns', []))
-            except Exception:
-                rows = rows
-            else:
-                view['dataset']['rows'] = rows
-                can_show_rows = view['dataset']['can_edit'] or view['dataset'].get('public_preview')
-                source_rows = rows if can_show_rows else []
-                view['dataset']['table_rows'] = [_row_cells(row, view['dataset']['columns']) for row in source_rows]
-                view['dataset']['total_rows'] = len(source_rows)
+        # Prefer separate MCC/RPL datasets; fall back to legacy combined dataset.
+        mcc_rows = _annotate_table(view['mcc_dataset'], 'mcc')
+        rpl_rows = _annotate_table(view['rpl_dataset'], 'rpl')
+        combined_rows = _annotate_table(view['dataset'], 'mcc_rpl')
 
-        total = len(rows)
-        mcc = 0
-        rpl = 0
-        for index, row in enumerate(rows):
-            raw = str(
-                row.get('certificate_status', '')
-                or row.get('status', '')
-            ).strip()
-            status = raw.upper()
-            normalized = raw
-            if 'MCC' in status:
-                normalized = 'MCC'
-                mcc += 1
-            elif 'RPL' in status:
-                normalized = 'RPL'
-                rpl += 1
-            if index < len(view['dataset']['table_rows']):
-                for cell in view['dataset']['table_rows'][index]:
+        has_split = bool(entries.get(('utpras', 'mcc')) or entries.get(('utpras', 'rpl')))
+
+        def _status_kind(row):
+            raw = str(row.get('certificate_status', '') or row.get('status', '')).strip().upper()
+            if 'RPL' in raw:
+                return 'rpl'
+            if 'MCC' in raw:
+                return 'mcc'
+            return ''
+
+        if has_split:
+            mcc_source = mcc_rows
+            rpl_source = rpl_rows
+            # If a split dataset was not provided, infer from legacy rows.
+            if not mcc_source and not rpl_source:
+                for row in combined_rows:
+                    kind = _status_kind(row)
+                    if kind == 'rpl':
+                        rpl_rows.append(row)
+                    elif kind == 'mcc':
+                        mcc_rows.append(row)
+                mcc_source = mcc_rows
+                rpl_source = rpl_rows
+            mcc_table_rows = [_row_cells(row, view['mcc_dataset']['columns']) for row in mcc_source]
+            rpl_table_rows = [_row_cells(row, view['rpl_dataset']['columns']) for row in rpl_source]
+            for row in mcc_table_rows:
+                for cell in row:
+                    if cell.get('key') == 'certificate_status' and not str(cell.get('value', '')).strip():
+                        cell['value'] = 'MCC'
+            for index, row in enumerate(rpl_table_rows, start=1):
+                has_number = False
+                for cell in row:
+                    if cell.get('key') == 'number':
+                        has_number = True
+                        if not str(cell.get('value', '')).strip():
+                            cell['value'] = str(index)
+                if not has_number:
+                    # fallback for schemas without explicit number column
+                    pass
+                for cell in row:
+                    if cell.get('key') == 'certificate_status' and not str(cell.get('value', '')).strip():
+                        cell['value'] = 'RPL'
+            mcc_count = len(mcc_source)
+            rpl_count = len(rpl_source)
+            total = mcc_count + rpl_count
+            other_table_rows = []
+        else:
+            # Legacy combined dataset: split by status.
+            rows = combined_rows
+            meta = get_dataset('utpras', 'mcc_rpl')
+            entry = entries.get(('utpras', 'mcc_rpl'))
+            expected_keys = [c['key'] for c in (meta.get('columns', []) if meta else [])]
+            if rows and entry and entry.workbook and meta and any(k not in rows[0] for k in expected_keys):
+                try:
+                    with entry.workbook.open('rb') as workbook_file:
+                        rows = excel.read_rows(workbook_file, meta.get('columns', []))
+                except Exception:
+                    rows = rows
+                else:
+                    view['dataset']['rows'] = rows
+                    can_show_rows = view['dataset']['can_edit'] or view['dataset'].get('public_preview')
+                    source_rows = rows if can_show_rows else []
+                    view['dataset']['table_rows'] = [_row_cells(row, view['dataset']['columns']) for row in source_rows]
+                    view['dataset']['total_rows'] = len(source_rows)
+            mcc_count = 0
+            rpl_count = 0
+            mcc_table_rows = []
+            rpl_table_rows = []
+            other_table_rows = []
+            for index, row in enumerate(rows):
+                kind = _status_kind(row)
+                table_row = view['dataset']['table_rows'][index] if index < len(view['dataset']['table_rows']) else _row_cells(row, view['dataset']['columns'])
+                for cell in table_row:
                     if cell.get('key') in ('certificate_status', 'status'):
-                        cell['value'] = normalized
-        view['stats'][0]['value'] = str(total)
-        view['stats'][1]['value'] = str(mcc)
-        view['stats'][2]['value'] = str(rpl)
+                        if kind == 'mcc':
+                            cell['value'] = 'MCC'
+                        elif kind == 'rpl':
+                            cell['value'] = 'RPL'
+                if kind == 'mcc':
+                    mcc_count += 1
+                    mcc_table_rows.append(table_row)
+                elif kind == 'rpl':
+                    rpl_count += 1
+                    rpl_table_rows.append(table_row)
+                else:
+                    other_table_rows.append(table_row)
+            if not mcc_table_rows and not rpl_table_rows and other_table_rows:
+                mcc_table_rows = other_table_rows
+                other_table_rows = []
+            total = len(rows)
 
-        chart_total = mcc + rpl
+        view['stats'][0]['value'] = str(total)
+        view['stats'][1]['value'] = str(mcc_count)
+        view['stats'][2]['value'] = str(rpl_count)
+
+        chart_total = mcc_count + rpl_count
         chart_items = []
-        if chart_total > 0:
-            for label, value, color in [('MCC', mcc, '#4169e1'), ('RPL', rpl, '#9cb6f5')]:
-                pct = (value / chart_total * 100)
-                chart_items.append({
-                    'label': label,
-                    'count_display': str(value),
-                    'percent': round(pct, 1),
-                    'percent_display': str(int(pct)) if float(f"{pct:.1f}") == int(pct) else f"{pct:.1f}",
-                    'width': f"{pct:.2f}",
-                    'color': color,
-                })
-        view['program_chart'] = {'items': chart_items, 'total': str(chart_total)}
+        max_value = max(mcc_count, rpl_count) or 1
+        for label, value, color in [('MCC', mcc_count, '#4169e1'), ('RPL', rpl_count, '#9cb6f5')]:
+            pct = (value / chart_total * 100) if chart_total else 0
+            chart_items.append({
+                'label': label,
+                'count_display': str(value),
+                'percent': round(pct, 1),
+                'percent_display': str(int(pct)) if float(f"{pct:.1f}") == int(pct) else f"{pct:.1f}",
+                'width': f"{pct:.2f}",
+                'bar_height': f"{(value / max_value * 100):.2f}",
+                'color': color,
+            })
+        start = 0.0
+        slices = []
+        for item in chart_items:
+            end = start + float(item['percent'])
+            slices.append(
+                f"{item['color']} {start:.2f}% {end:.2f}%"
+            )
+            start = end
+        chart_style = (
+            'background: conic-gradient(' + ', '.join(slices) + ');'
+            if chart_items
+            else 'background: conic-gradient(rgba(65,105,225,0.12) 0 100%);'
+        )
+        view['program_chart'] = {
+            'items': chart_items,
+            'total': str(chart_total),
+            'has_data': chart_total > 0,
+            'style': chart_style,
+        }
         view['dataset']['table_preview_rows'] = view['dataset']['table_rows'][:10]
+        view['mcc_table_rows'] = mcc_table_rows
+        view['rpl_table_rows'] = rpl_table_rows
+        view['other_table_rows'] = other_table_rows
+        view['mcc_preview_rows'] = mcc_table_rows[:10]
+        view['rpl_preview_rows'] = rpl_table_rows[:10]
+        view['other_preview_rows'] = other_table_rows[:10]
+        view['mcc_dataset']['total_rows'] = len(mcc_table_rows)
+        view['rpl_dataset']['total_rows'] = len(rpl_table_rows)
+        view['mcc_dataset']['can_edit'] = view['mcc_dataset'].get('can_edit') or view['dataset'].get('can_edit')
+        view['rpl_dataset']['can_edit'] = view['rpl_dataset'].get('can_edit') or view['dataset'].get('can_edit')
+        view['mcc_dataset']['can_preview'] = view['mcc_dataset'].get('can_preview') or view['mcc_dataset'].get('can_edit') or view['dataset'].get('can_preview')
+        view['rpl_dataset']['can_preview'] = view['rpl_dataset'].get('can_preview') or view['rpl_dataset'].get('can_edit') or view['dataset'].get('can_preview')
     elif active_tab == 'registered-diploma':
         rows = _annotate_table(view['dataset'], 'registered_diploma')
         meta = get_dataset('utpras', 'registered_diploma')
@@ -763,6 +866,20 @@ def compliance_audit(request, tab=None):
 
 
 AUDIT_DATASETS = (('assessment', 'dataset'), ('utpras', 'dataset'))
+UTPRAS_EDIT_DATASETS = (
+    ('utpras', 'registered_programs'),
+    ('utpras', 'mcc'),
+    ('utpras', 'rpl'),
+    ('utpras', 'registered_diploma'),
+)
+UTPRAS_EDIT_TABS = {
+    'registered': (
+        ('utpras', 'registered_programs'),
+        ('utpras', 'industry_sectors'),
+    ),
+    'mcc-rpl': (('utpras', 'mcc'), ('utpras', 'rpl')),
+    'registered-diploma': (('utpras', 'registered_diploma'),),
+}
 
 
 @login_required
@@ -820,7 +937,13 @@ def compliance_audit_edit(request):
 
     def _render(upload_form=None, sheet_form=None):
         if upload_form is None:
-            upload_form = ComplianceAuditWorkbookForm(datasets=metas)
+            upload_form = ComplianceAuditWorkbookForm(
+                datasets=metas,
+                workbook_help=(
+                    'Add the Assessment and UTPRAS worksheets to one .xlsx file, '
+                    'then upload it here.'
+                ),
+            )
         if sheet_form is None:
             sheet_form = DatasetSheetForm(
                 initial={
@@ -879,6 +1002,9 @@ def compliance_audit_edit(request):
                 entry.workbook.delete(save=False)
             entry.workbook = None
             entry.workbook_name = ''
+            entry.sheet_url = ''
+            entry.sheet_tab = ''
+            entry.sheet_synced_at = None
             entry.value = ''
             entry.rows = []
             entry.note = ''
@@ -896,7 +1022,7 @@ def compliance_audit_edit(request):
                 for pair in pairs:
                     meta = pair['meta']
                     try:
-                        parsed[meta['office']] = sheets.parse_workbook(
+                        parsed[(meta['office'], meta['key'])] = sheets.parse_workbook(
                             meta,
                             BytesIO(buffer.getvalue()),
                         )
@@ -914,13 +1040,13 @@ def compliance_audit_edit(request):
                     if entry is None:
                         entry = DatasetEntry(
                             office=pair['office'],
-                            key='dataset',
+                            key=meta['key'],
                         )
                     if entry.workbook:
                         entry.workbook.delete(save=False)
                     entry.workbook = None
                     entry.workbook_name = ''
-                    data = parsed[meta['office']]
+                    data = parsed[(meta['office'], meta['key'])]
                     entry.value = ''
                     entry.rows = data['rows']
                     entry.sheet_url = sheet_url
@@ -947,14 +1073,227 @@ def compliance_audit_edit(request):
                 if entry is None:
                     entry = DatasetEntry(
                         office=pair['office'],
-                        key='dataset',
+                        key=meta['key'],
                     )
                 if entry.workbook:
                     entry.workbook.delete(save=False)
                 entry.workbook.save(filename, ContentFile(data), save=False)
                 entry.workbook_name = filename
                 entry.value = ''
-                entry.rows = upload_form.parsed[meta['office']]['rows']
+                entry.rows = upload_form.parsed[(meta['office'], meta['key'])]['rows']
+                entry.note = upload_form.cleaned_data['note']
+                entry.sheet_url = ''
+                entry.sheet_tab = ''
+                entry.sheet_synced_at = None
+                entry.updated_by = request.user
+                entry.save()
+            return redirect(redirect_to)
+        return _render(upload_form=upload_form)
+
+    return _render()
+
+
+@login_required
+@never_cache
+def utpras_edit(request):
+    """Edit UTPRAS dataset(s) from one screen.
+
+    Each UTPRAS tab opens this editor for its own dataset(s), so a Google Sheet
+    link can be connected per page (Registered Programs, MCC and RPL, or
+    Registered Diploma).
+    """
+    tab = request.POST.get('tab') or request.GET.get('tab') or ''
+    selected = UTPRAS_EDIT_TABS.get(tab, UTPRAS_EDIT_DATASETS)
+    pairs = []
+    for office_key, dataset_key in selected:
+        if not permissions.can_edit_office(request.user, office_key):
+            continue
+        meta = get_dataset(office_key, dataset_key)
+        office = Office.objects.filter(key=office_key).first()
+        if meta is None or office is None:
+            continue
+        entry = DatasetEntry.objects.filter(
+            office=office,
+            key=dataset_key,
+        ).first()
+        meta = dict(meta)
+        meta['office'] = office_key
+        pairs.append(
+            {
+                'office': office,
+                'meta': meta,
+                'entry': entry,
+            }
+        )
+
+    if not pairs:
+        raise PermissionDenied
+
+    linked = [
+        pair['entry']
+        for pair in pairs
+        if pair['entry'] is not None and pair['entry'].sheet_url
+    ]
+    if request.method == 'GET' and linked:
+        autosync.refresh_linked_sheets(
+            entries=linked,
+            ttl=autosync.PAGE_SYNC_TTL,
+        )
+
+    next_url = request.POST.get('next') or request.GET.get('next') or ''
+    next_allowed = bool(next_url) and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+    )
+    redirect_to = next_url if next_allowed else reverse('utpras')
+    metas = [pair['meta'] for pair in pairs]
+
+    page_labels = {
+        'registered': 'Registered Programs',
+        'mcc-rpl': 'MCC and RPL',
+        'registered-diploma': 'Registered Diploma',
+    }
+    page_label = page_labels.get(tab, 'UTPRAS')
+
+    def _render(upload_form=None, sheet_form=None):
+        if upload_form is None:
+            upload_form = MultiDatasetWorkbookForm(
+                datasets=metas,
+                workbook_help=(
+                    'Choose a saved .xlsx file for this UTPRAS page, then upload it here.'
+                ),
+            )
+        if sheet_form is None:
+            initial = {}
+            for pair in pairs:
+                entry = pair['entry']
+                if entry is not None and entry.sheet_url:
+                    initial = {'sheet_url': entry.sheet_url}
+                    break
+            sheet_form = DatasetSheetForm(initial=initial)
+        return render(
+            request,
+            'pages/utpras_edit.html',
+            {
+                'pairs': pairs,
+                'sheet_form': sheet_form,
+                'has_linked_sheet': any(
+                    pair['entry'] is not None and pair['entry'].sheet_url
+                    for pair in pairs
+                ),
+                'upload_form': upload_form,
+                'next': next_url if next_allowed else '',
+                'back_url': redirect_to,
+                'tab': tab,
+                'page_label': page_label,
+            },
+        )
+
+    def _clear_entry(entry, *, clear_data=True):
+        if entry is None:
+            return
+        if entry.workbook:
+            entry.workbook.delete(save=False)
+        entry.workbook = None
+        entry.workbook_name = ''
+        entry.sheet_url = ''
+        entry.sheet_tab = ''
+        entry.sheet_synced_at = None
+        if clear_data:
+            entry.value = ''
+            entry.rows = []
+        entry.updated_by = request.user
+        entry.save()
+
+    if request.method == 'POST' and request.POST.get('action') == 'disconnect_sheet':
+        for pair in pairs:
+            entry = pair['entry']
+            if entry is not None and entry.sheet_url:
+                _clear_entry(entry)
+        return redirect(redirect_to)
+
+    if request.method == 'POST' and request.POST.get('action') == 'remove_workbook':
+        for pair in pairs:
+            entry = pair['entry']
+            if entry is None:
+                continue
+            _clear_entry(entry)
+            entry.note = ''
+            entry.save(update_fields=('note', 'updated_at'))
+        return redirect(redirect_to)
+
+    if request.method == 'POST' and request.POST.get('action') == 'sync_sheet':
+        sheet_form = DatasetSheetForm(request.POST)
+        if sheet_form.is_valid():
+            sheet_url = sheet_form.cleaned_data['sheet_url']
+            try:
+                buffer = sheets.fetch_workbook(sheet_url)
+                parsed = {}
+                for pair in pairs:
+                    meta = pair['meta']
+                    try:
+                        parsed[(meta['office'], meta['key'])] = sheets.parse_workbook(
+                            meta,
+                            BytesIO(buffer.getvalue()),
+                        )
+                    except ValueError as error:
+                        raise ValueError(f'{meta["label"]}: {error}') from None
+            except ValueError as error:
+                sheet_form.add_error('sheet_url', str(error))
+            else:
+                synced_at = timezone.now()
+                for pair in pairs:
+                    meta = pair['meta']
+                    entry = pair['entry']
+                    if entry is None:
+                        entry = DatasetEntry(
+                            office=pair['office'],
+                            key=meta['key'],
+                        )
+                    if entry.workbook:
+                        entry.workbook.delete(save=False)
+                    entry.workbook = None
+                    entry.workbook_name = ''
+                    data = parsed[(meta['office'], meta['key'])]
+                    entry.value = ''
+                    entry.rows = data['rows']
+                    entry.sheet_url = sheet_url
+                    entry.sheet_tab = data['sheet'] or ''
+                    entry.sheet_synced_at = synced_at
+                    entry.updated_by = request.user
+                    entry.save()
+                return redirect(redirect_to)
+        return _render(sheet_form=sheet_form)
+
+    if request.method == 'POST':
+        upload_form = MultiDatasetWorkbookForm(
+            request.POST,
+            request.FILES,
+            datasets=metas,
+            workbook_help=(
+                'Add worksheets for Registered Programs, Industry Sectors, '
+                'MCC/RPL, and Registered Diploma to one .xlsx file, then '
+                'upload it here.'
+            ),
+        )
+        if upload_form.is_valid():
+            uploaded = upload_form.cleaned_data['workbook']
+            data = uploaded.read()
+            filename = Path(uploaded.name).name
+            for pair in pairs:
+                meta = pair['meta']
+                entry = pair['entry']
+                if entry is None:
+                    entry = DatasetEntry(
+                        office=pair['office'],
+                        key=meta['key'],
+                    )
+                if entry.workbook:
+                    entry.workbook.delete(save=False)
+                entry.workbook.save(filename, ContentFile(data), save=False)
+                entry.workbook_name = filename
+                entry.value = ''
+                entry.rows = upload_form.parsed[(meta['office'], meta['key'])]['rows']
                 entry.note = upload_form.cleaned_data['note']
                 entry.sheet_url = ''
                 entry.sheet_tab = ''

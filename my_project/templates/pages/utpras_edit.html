@@ -1,0 +1,184 @@
+﻿{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Edit UTPRAS Data | TESDA Regional Training Center - Calabarzon{% endblock %}
+
+{% block body_class %}page-account{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'css/pages/account/main.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% include "partials/layout/backdrop.html" %}
+
+    <div class="account-shell">
+        {% include "partials/components/simple_header.html" with section_label="UTPRAS" section_icon="fa-database" back_url=back_url back_label="Back to UTPRAS" %}
+
+        <main class="account-main">
+            <section class="auth-card auth-card--wide auth-card--editor" aria-labelledby="edit-title">
+                <span class="auth-eyebrow">UTPRAS</span>
+                <h1 class="auth-title" id="edit-title">{{ page_label }}</h1>
+                <p class="auth-lead">
+                    Connect this page to its own Google Sheet. Only the dataset on this UTPRAS page is updated.
+                </p>
+
+                <div class="editor-sheet{% if has_linked_sheet %} editor-sheet--linked{% endif %}">
+                    <div class="editor-sheet__head">
+                        <div class="editor-sheet__copy">
+                            <p class="editor-panel__label">Google Sheet</p>
+                            <h2 class="editor-sheet__title">
+                                {% if has_linked_sheet %}Connected to Google Sheets{% else %}Connect one Google Sheet{% endif %}
+                            </h2>
+                            {% if has_linked_sheet %}
+                                <p class="editor-sheet__meta">
+                                    <a class="editor-sheet__link" href="{{ sheet_form.sheet_url.value }}" target="_blank" rel="noopener noreferrer">
+                                        <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                                        Open source sheet
+                                    </a>
+                                    {% for pair in pairs %}
+                                        {% if pair.entry.sheet_tab %}
+                                            <span class="editor-sheet__badge">
+                                                <i class="fas fa-table-columns" aria-hidden="true"></i>
+                                                {{ pair.meta.label }}: {{ pair.entry.sheet_tab }}
+                                            </span>
+                                        {% endif %}
+                                    {% endfor %}
+                                </p>
+                            {% else %}
+                                <p class="editor-sheet__text">
+                                    Paste a Google Sheets link shared as <strong>Anyone with the link</strong> (Viewer) or published to the web. This link syncs only this page.
+                                </p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <form class="editor-sheet__form" method="post" action="">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ next }}">
+                        <input type="hidden" name="tab" value="{{ tab }}">
+                        <input type="hidden" name="action" value="sync_sheet">
+
+                        <div class="editor-sheet__field">
+                            <label for="{{ sheet_form.sheet_url.id_for_label }}">{{ sheet_form.sheet_url.label }}</label>
+                            {{ sheet_form.sheet_url }}
+                            <span class="editor-sheet__hint">Example: <code>https://docs.google.com/spreadsheets/d/.../edit#gid=0</code></span>
+                            {{ sheet_form.sheet_url.errors }}
+                        </div>
+
+                        <div class="editor-sheet__actions">
+                            <button class="auth-submit auth-submit--sheet" type="submit">
+                                <i class="fas fa-arrows-rotate" aria-hidden="true"></i>
+                                {% if has_linked_sheet %}Sync now{% else %}Connect &amp; sync{% endif %}
+                            </button>
+                            {% if has_linked_sheet %}
+                                <button class="workbook-remove-btn workbook-remove-btn--secondary" type="submit" form="sheet-disconnect-form">
+                                    <i class="fas fa-link-slash" aria-hidden="true"></i>
+                                    Disconnect
+                                </button>
+                            {% endif %}
+                        </div>
+                    </form>
+
+                    {% if has_linked_sheet %}
+                        <form id="sheet-disconnect-form" method="post" action="" onsubmit="return confirm('Disconnect this Google Sheet? The synced data for this page will be removed.');">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ next }}">
+                            <input type="hidden" name="tab" value="{{ tab }}">
+                            <input type="hidden" name="action" value="disconnect_sheet">
+                        </form>
+                    {% endif %}
+                </div>
+
+                <form class="auth-form editor-form" method="post" action="" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next }}">
+
+                    <div class="editor-form__head">
+                        <h2 class="editor-form__title">Upload workbook for this page</h2>
+                        <p class="editor-form__text">Choose a saved <code>.xlsx</code> file for {{ page_label }}. Only this page's dataset is replaced.</p>
+                    </div>
+
+                    {% if upload_form.non_field_errors %}
+                        <div class="auth-alert" role="alert">{{ upload_form.non_field_errors }}</div>
+                    {% endif %}
+
+                    <div class="auth-field">
+                        <label for="{{ upload_form.workbook.id_for_label }}">{{ upload_form.workbook.label }}</label>
+                        {{ upload_form.workbook }}
+                        <span class="auth-help">Accepted format: <code>.xlsx</code> (max 10 MB).</span>
+                        {{ upload_form.workbook.errors }}
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="{{ upload_form.note.id_for_label }}">{{ upload_form.note.label }} <span class="field-optional">(optional)</span></label>
+                        {{ upload_form.note }}
+                        {{ upload_form.note.errors }}
+                    </div>
+
+                    <div class="form-actions">
+                        <a class="auth-back" href="{{ back_url }}">
+                            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                            Cancel
+                        </a>
+                        <button class="auth-submit" type="submit">
+                            Upload workbook
+                            <i class="fas fa-upload" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </form>
+
+                <div class="editor-more">
+                    <div class="editor-more__body">
+                        <p class="editor-more__summary-copy"><i class="fas fa-table-list" aria-hidden="true"></i><span>Datasets updated by this editor</span></p>
+                        <ul class="audit-card__note" style="margin: 10px 0 0; padding-left: 18px;">
+                            {% for pair in pairs %}
+                                <li>{{ pair.meta.label }}{% if pair.entry.sheet_tab %} <small>(sheet: {{ pair.entry.sheet_tab }})</small>{% endif %}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+
+                {% if pairs %}
+                    <details class="editor-more">
+                        <summary class="editor-more__summary">
+                            <span class="editor-more__summary-copy">
+                                <i class="fas fa-gear" aria-hidden="true"></i>
+                                <span>More options</span>
+                            </span>
+                            <i class="fas fa-chevron-down editor-more__chevron" aria-hidden="true"></i>
+                        </summary>
+                        <div class="editor-more__body">
+                            <div class="editor-action editor-action--danger">
+                                <div class="editor-action__copy">
+                                    <h3 class="editor-action__title">Clear UTPRAS datasets</h3>
+                                    <p class="editor-action__text">Deletes any uploaded workbook and clears the saved UTPRAS records for the datasets in this editor.</p>
+                                </div>
+                                <form method="post" action="" onsubmit="return confirm('Clear the saved UTPRAS data?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ next }}">
+                                    <input type="hidden" name="action" value="remove_workbook">
+                                    <button class="workbook-remove-btn" type="submit">
+                                        <i class="fas fa-trash" aria-hidden="true"></i>
+                                        Clear datasets
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </details>
+                {% endif %}
+
+                <p class="auth-note">
+                    <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
+                    Each Google Sheet syncs only its own dataset, so registered programs, MCC/RPL, and registered diploma can use different sheets.
+                </p>
+            </section>
+        </main>
+
+        {% include "partials/components/page_footer.html" %}
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script type="module" src="{% static 'js/pages/account/main.js' %}"></script>
+{% endblock %}

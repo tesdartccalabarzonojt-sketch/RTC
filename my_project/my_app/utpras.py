@@ -79,8 +79,20 @@ UTPRAS = {
             'dataset': {
                 'key': 'mcc_rpl',
                 'public_preview': True,
-                'title': 'MCC and RPL dataset',
-                'description': 'Micro-credential and RPL recognition records workbook.',
+                'title': 'MCC dataset',
+                'description': 'Micro-credential (MCC) recognition records workbook.',
+            },
+            'mcc_dataset': {
+                'key': 'mcc',
+                'public_preview': True,
+                'title': 'MCC dataset',
+                'description': 'Micro-credential (MCC) recognition records workbook.',
+            },
+            'rpl_dataset': {
+                'key': 'rpl',
+                'public_preview': True,
+                'title': 'RPL dataset',
+                'description': 'Recognition of Prior Learning (RPL) records workbook.',
             },
             'stats': [
                 {'label': 'Total MCC/RPL Records', 'key': 'total', 'value': '?'},

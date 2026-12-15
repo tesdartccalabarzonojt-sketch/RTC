@@ -299,7 +299,11 @@ def parse_workbook(meta, buffer, field_values=None, sheet_tab=''):
         chosen = excel.choose_sheet(
             buffer,
             meta['columns'],
-            preferred=meta.get('office', ''),
+            preferred=[
+                meta.get('key', ''),
+                meta.get('label', ''),
+                meta.get('office', ''),
+            ],
         )
     else:
         # A one-value dataset is usually kept on the office's own tab, so

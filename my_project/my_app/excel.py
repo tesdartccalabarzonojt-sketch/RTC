@@ -205,6 +205,7 @@ def read_rows(source, columns, sheet_name=None):
                 if key is not None and key not in found:
                     found[key] = cell_index
             _fill_unlabelled_headers(found, row, rows, index, columns)
+            _infer_missing_columns(found, row, rows, index, columns)
             if len(found) > len(best_found):
                 best_found = found
             if all(column['key'] in found for column in required):
@@ -257,9 +258,10 @@ def choose_sheet(source, columns, preferred=''):
     Every worksheet is scored by how many configured columns appear in its
     first ``HEADER_SCAN_ROWS`` rows. A sheet that contains every required
     column always wins over one that is missing a required column. Ties are
-    broken by a worksheet whose name matches ``preferred`` (for example the
-    office key), then by the number of matched columns. Returns ``''`` when no
-    worksheet has a recognizable header row.
+    broken by a worksheet whose name matches a preferred hint (for example the
+    dataset key/label or office key), then by the number of matched columns.
+    ``preferred`` may be a string or a list/tuple of hints. Returns ``''`` when
+    no worksheet has a recognizable header row.
     """
     workbook = load_workbook(source, read_only=True, data_only=True)
     try:
@@ -277,14 +279,28 @@ def choose_sheet(source, columns, preferred=''):
         for alias in column.get('aliases', []):
             labels[_normalize_label(alias)] = column['key']
     required = [column for column in columns if column.get('required', True)]
-    wanted = _normalize_label(preferred)
-    preference = str(preferred or '').strip().casefold()
+
+    if isinstance(preferred, (list, tuple)):
+        preferences = [str(p or '').strip() for p in preferred if str(p or '').strip()]
+    else:
+        preferences = [str(preferred or '').strip()] if str(preferred or '').strip() else []
+    wanted = [(p, _normalize_label(p)) for p in preferences]
 
     best_title = ''
     best_score = None
     for title, rows in sheets:
-        starts = bool(preference) and title.casefold().startswith(preference)
-        named = bool(wanted) and wanted in _normalize_label(title)
+        title_norm = _normalize_label(title)
+        title_folded = title.casefold()
+        # Strong match when a specific dataset hint (key/label) matches the tab
+        # name; weaker when only a generic hint (office key) matches.
+        name_match = 0
+        for original, normalized in wanted:
+            if not normalized:
+                continue
+            if normalized == title_norm or title_folded.startswith(original.casefold()):
+                name_match = max(name_match, 2)
+            elif normalized in title_norm or title_norm in normalized:
+                name_match = max(name_match, 1)
         for index, row in enumerate(rows[:HEADER_SCAN_ROWS]):
             found = {}
             for cell_index, cell in enumerate(row):
@@ -296,11 +312,12 @@ def choose_sheet(source, columns, preferred=''):
                 if key is not None and key not in found:
                     found[key] = cell_index
             _fill_unlabelled_headers(found, row, rows, index, columns)
+            _infer_missing_columns(found, row, rows, index, columns)
             if not found:
                 continue
             score = (
                 all(column['key'] in found for column in required),
-                named or starts,
+                name_match,
                 len(found),
             )
             if best_score is None or score > best_score:
@@ -334,6 +351,40 @@ def _fill_unlabelled_headers(found, row, rows, index, columns):
             continue
         for column in columns:
             if column['key'] not in found:
+                found[column['key']] = cell_index
+                mapped.add(cell_index)
+                break
+
+
+def _infer_missing_columns(found, row, rows, index, columns):
+    """Map obvious unlabeled columns when the header text doesn't match.
+
+    Some sheets leave a data column unlabeled (e.g. a WTR/NTR status column
+    beside a registration number). When a required column is still unmapped,
+    infer it from the data values in unmapped columns.
+    """
+    missing = [column for column in columns if column['key'] not in found]
+    if not missing:
+        return
+    mapped = set(found.values())
+    for column in missing:
+        if column['key'] not in ('status', 'certificate_status'):
+            continue
+        for cell_index in range(len(row)):
+            if cell_index in mapped:
+                continue
+            sample = []
+            for data_row in rows[index + 1:index + 1 + 15]:
+                if cell_index >= len(data_row):
+                    continue
+                value = data_row[cell_index]
+                if value in (None, ''):
+                    continue
+                sample.append(str(value).strip().upper())
+            if not sample:
+                continue
+            allowed = {'WTR', 'NTR', 'CTPR', 'MCC', 'RPL'}
+            if all(value in allowed for value in sample):
                 found[column['key']] = cell_index
                 mapped.add(cell_index)
                 break

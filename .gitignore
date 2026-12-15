@@ -25,3 +25,6 @@ Thumbs.db
 # Temp
 my_project/tmp_head.txt
 tmp_*.txt
+
+# Collected static files
+my_project/staticfiles/

@@ -1,13 +1,21 @@
-<section class="audit-board" aria-labelledby="utpras-overview-title">
+﻿<section class="audit-board" aria-labelledby="utpras-overview-title">
     <header class="audit-board__header">
         <div class="audit-board__heading">
             <span class="audit-board__eyebrow">{{ active_view.section.eyebrow }}</span>
             <h2 class="audit-board__title" id="utpras-overview-title">{{ active_view.section.title }}</h2>
         </div>
-        <span class="audit-board__badge">
-            <i class="fas {{ active_view.section.icon }}" aria-hidden="true"></i>
-            {{ active_view.section.badge }}
-        </span>
+        <div class="audit-board__actions">
+            {% if utpras.edit_url %}
+                <a class="edit-strip__btn audit-board__edit" href="{{ utpras.edit_url }}">
+                    <i class="fas fa-pen" aria-hidden="true"></i>
+                    {{ utpras.edit_label }}
+                </a>
+            {% endif %}
+            <span class="audit-board__badge">
+                <i class="fas {{ active_view.section.icon }}" aria-hidden="true"></i>
+                {{ active_view.section.badge }}
+            </span>
+        </div>
     </header>
 
     {% if active_tab == 'registered-programs' or active_tab == 'mcc-rpl' %}
@@ -30,70 +38,143 @@
             </div>
         </article>
 
-        <div class="utpras-grid">
+        <div class="utpras-grid{% if active_tab == 'mcc-rpl' %} utpras-grid--mcc-rpl{% endif %}">
             <div class="utpras-grid__main">
-                <h3 class="audit-column__title">{{ active_view.dataset.title }}</h3>
-                <article class="audit-card utpras-programs-card">
-                    {% if active_view.dataset.can_edit or active_view.dataset.can_preview %}
-                        <div class="audit-card__table-wrap">
-                            <div class="audit-card__table-head">
-                                <span class="audit-card__count">{{ active_view.dataset.total_rows }} record{{ active_view.dataset.total_rows|pluralize }}</span>
-                                {% if active_view.dataset.can_edit %}
-                                    <a class="edit-strip__btn" href="{{ active_view.dataset.edit_url }}">Edit <i class="fas fa-pen" aria-hidden="true"></i></a>
-                                {% endif %}
-                            </div>
-                            <div class="audit-card__table-scroll">
-                                <table class="audit-table">
-                                    <thead><tr>{% for column in active_view.dataset.columns %}<th scope="col" title="{{ column.help }}">{{ column.label }}</th>{% endfor %}</tr></thead>
-                                    <tbody>
-                                        {% for row in active_view.dataset.table_preview_rows %}
-                                            <tr>{% for cell in row %}<td>{{ cell.value }}</td>{% endfor %}</tr>
-                                        {% empty %}
-                                            <tr><td class="audit-table__empty" colspan="{{ active_view.dataset.columns|length }}">No records uploaded yet.</td></tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-                            </div>
-                            {% if active_view.dataset.total_rows > active_view.dataset.table_preview_rows|length %}
-                                <p class="audit-card__note">Showing {{ active_view.dataset.table_preview_rows|length }} of {{ active_view.dataset.total_rows }} records.</p>
-                            {% endif %}
-
-                            <div class="utpras-programs-card__status">
-                                <div class="utpras-block-head utpras-block-head--compact">
-                                    <div>
-                                        <p class="utpras-summary-card__chart-eyebrow">Status breakdown</p>
-                                        <h4 class="utpras-block-head__title">{% if active_tab == 'mcc-rpl' %}MCC / RPL distribution{% else %}Program status distribution{% endif %}</h4>
-                                    </div>
-                                    <span class="utpras-summary-card__chart-total">{% if active_view.program_chart.total %}{{ active_view.program_chart.total }} total{% else %}0 total{% endif %}</span>
+                {% if active_tab == 'mcc-rpl' %}
+                    <div class="utpras-tables-pair">
+                    <div class="utpras-tables-pair__col">
+                    <h3 class="audit-column__title">{{ active_view.mcc_dataset.title }}</h3>
+                    <article class="audit-card utpras-programs-card">
+                        {% if active_view.mcc_dataset.can_edit or active_view.mcc_dataset.can_preview or active_view.dataset.can_edit or active_view.dataset.can_preview %}
+                            <div class="audit-card__table-wrap">
+                                <div class="audit-card__table-head">
+                                    <span class="audit-card__count">{{ active_view.mcc_table_rows|length }} record{{ active_view.mcc_table_rows|length|pluralize }}</span>
                                 </div>
-                                {% if active_view.program_chart.items %}
-                                    <div class="program-bars program-bars--compact" aria-label="Status distribution bar graph">
-                                        {% for item in active_view.program_chart.items %}
-                                            <div class="program-bar">
-                                                <div class="program-bar__meta">
-                                                    <span class="program-bar__label"><span class="program-bar__dot" style="background: {{ item.color }};"></span>{{ item.label }}</span>
-                                                    <span class="program-bar__value">{{ item.count_display }} <small>({{ item.percent_display }}%)</small></span>
-                                                </div>
-                                                <div class="program-bar__track" aria-hidden="true">
-                                                    <span class="program-bar__fill" style="width: {{ item.width }}%; background: {{ item.color }};"></span>
-                                                </div>
-                                            </div>
-                                        {% endfor %}
-                                    </div>
-                                {% else %}
-                                    <p class="audit-table__empty">No status data available.</p>
+                                <div class="audit-card__table-scroll">
+                                    <table class="audit-table">
+                                        <thead><tr>{% for column in active_view.mcc_dataset.columns|default:active_view.dataset.columns %}<th scope="col" title="{{ column.help }}">{{ column.label }}</th>{% endfor %}</tr></thead>
+                                        <tbody>
+                                            {% for row in active_view.mcc_preview_rows %}
+                                                <tr>{% for cell in row %}<td>{{ cell.value }}</td>{% endfor %}</tr>
+                                            {% empty %}
+                                                <tr><td class="audit-table__empty" colspan="{{ active_view.mcc_dataset.columns|default:active_view.dataset.columns|length }}">No MCC records.</td></tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% if active_view.mcc_table_rows|length > active_view.mcc_preview_rows|length %}
+                                    <p class="audit-card__note">Showing {{ active_view.mcc_preview_rows|length }} of {{ active_view.mcc_table_rows|length }} records.</p>
+                                {% elif active_view.mcc_table_rows|length and not active_view.program_chart.has_data %}
+                                    <p class="audit-card__note">Showing records (no MCC/RPL status value found in the source rows yet).</p>
                                 {% endif %}
                             </div>
-                        </div>
-                    {% else %}
-                        <div class="audit-card__panel">
-                            <span class="audit-panel__icon"><i class="fas fa-lock" aria-hidden="true"></i></span>
-                            <strong class="audit-panel__title">No dataset access</strong>
-                            <span class="audit-panel__text">Insufficient permissions to the underlying data set.</span>
-                            <button class="restricted__btn restricted__btn--ghost" type="button" data-dataset-title="{{ active_view.dataset.title }}" data-dataset-message="{{ active_view.dataset.detail }}">See details</button>
-                        </div>
-                    {% endif %}
-                </article>
+                        {% else %}
+                            <div class="audit-card__panel">
+                                <span class="audit-panel__icon"><i class="fas fa-lock" aria-hidden="true"></i></span>
+                                <strong class="audit-panel__title">No dataset access</strong>
+                                <span class="audit-panel__text">Insufficient permissions to the underlying data set.</span>
+                                <button class="restricted__btn restricted__btn--ghost" type="button" data-dataset-title="{{ active_view.mcc_dataset.title }}" data-dataset-message="{{ active_view.mcc_dataset.detail|default:active_view.dataset.detail }}">See details</button>
+                            </div>
+                        {% endif %}
+                    </article>
+                    </div>
+
+                    <div class="utpras-tables-pair__col">
+                    <h3 class="audit-column__title">{{ active_view.rpl_dataset.title }}</h3>
+                    <article class="audit-card utpras-programs-card">
+                        {% if active_view.rpl_dataset.can_edit or active_view.rpl_dataset.can_preview or active_view.dataset.can_edit or active_view.dataset.can_preview %}
+                            <div class="audit-card__table-wrap">
+                                <div class="audit-card__table-head">
+                                    <span class="audit-card__count">{{ active_view.rpl_table_rows|length }} record{{ active_view.rpl_table_rows|length|pluralize }}</span>
+                                </div>
+                                <div class="audit-card__table-scroll">
+                                    <table class="audit-table">
+                                        <thead><tr>{% for column in active_view.rpl_dataset.columns|default:active_view.dataset.columns %}<th scope="col" title="{{ column.help }}">{{ column.label }}</th>{% endfor %}</tr></thead>
+                                        <tbody>
+                                            {% for row in active_view.rpl_preview_rows %}
+                                                <tr>{% for cell in row %}<td>{{ cell.value }}</td>{% endfor %}</tr>
+                                            {% empty %}
+                                                <tr><td class="audit-table__empty" colspan="{{ active_view.rpl_dataset.columns|default:active_view.dataset.columns|length }}">No RPL records.</td></tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% if active_view.rpl_table_rows|length > active_view.rpl_preview_rows|length %}
+                                    <p class="audit-card__note">Showing {{ active_view.rpl_preview_rows|length }} of {{ active_view.rpl_table_rows|length }} records.</p>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <div class="audit-card__panel">
+                                <span class="audit-panel__icon"><i class="fas fa-lock" aria-hidden="true"></i></span>
+                                <strong class="audit-panel__title">No dataset access</strong>
+                                <span class="audit-panel__text">Insufficient permissions to the underlying data set.</span>
+                                <button class="restricted__btn restricted__btn--ghost" type="button" data-dataset-title="{{ active_view.rpl_dataset.title }}" data-dataset-message="{{ active_view.rpl_dataset.detail|default:active_view.dataset.detail }}">See details</button>
+                            </div>
+                        {% endif %}
+                    </article>
+                    </div>
+                    </div>
+                {% else %}
+                    <h3 class="audit-column__title">{{ active_view.dataset.title }}</h3>
+                    <article class="audit-card utpras-programs-card">
+                        {% if active_view.dataset.can_edit or active_view.dataset.can_preview %}
+                            <div class="audit-card__table-wrap">
+                                <div class="audit-card__table-head">
+                                    <span class="audit-card__count">{{ active_view.dataset.total_rows }} record{{ active_view.dataset.total_rows|pluralize }}</span>
+                                </div>
+                                <div class="audit-card__table-scroll">
+                                    <table class="audit-table">
+                                        <thead><tr>{% for column in active_view.dataset.columns %}<th scope="col" title="{{ column.help }}">{{ column.label }}</th>{% endfor %}</tr></thead>
+                                        <tbody>
+                                            {% for row in active_view.dataset.table_preview_rows %}
+                                                <tr>{% for cell in row %}<td>{{ cell.value }}</td>{% endfor %}</tr>
+                                            {% empty %}
+                                                <tr><td class="audit-table__empty" colspan="{{ active_view.dataset.columns|length }}">No records uploaded yet.</td></tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% if active_view.dataset.total_rows > active_view.dataset.table_preview_rows|length %}
+                                    <p class="audit-card__note">Showing {{ active_view.dataset.table_preview_rows|length }} of {{ active_view.dataset.total_rows }} records.</p>
+                                {% endif %}
+
+                                <div class="utpras-programs-card__status">
+                                    <div class="utpras-block-head utpras-block-head--compact">
+                                        <div>
+                                            <p class="utpras-summary-card__chart-eyebrow">Status breakdown</p>
+                                            <h4 class="utpras-block-head__title">Program status distribution</h4>
+                                        </div>
+                                        <span class="utpras-summary-card__chart-total">{% if active_view.program_chart.total %}{{ active_view.program_chart.total }} total{% else %}0 total{% endif %}</span>
+                                    </div>
+                                    {% if active_view.program_chart.items %}
+                                        <div class="program-bars program-bars--compact" aria-label="Status distribution bar graph">
+                                            {% for item in active_view.program_chart.items %}
+                                                <div class="program-bar">
+                                                    <div class="program-bar__meta">
+                                                        <span class="program-bar__label"><span class="program-bar__dot" style="background: {{ item.color }};"></span>{{ item.label }}</span>
+                                                        <span class="program-bar__value">{{ item.count_display }} <small>({{ item.percent_display }}%)</small></span>
+                                                    </div>
+                                                    <div class="program-bar__track" aria-hidden="true">
+                                                        <span class="program-bar__fill" style="width: {{ item.width }}%; background: {{ item.color }};"></span>
+                                                    </div>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    {% else %}
+                                        <p class="audit-table__empty">No status data available.</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="audit-card__panel">
+                                <span class="audit-panel__icon"><i class="fas fa-lock" aria-hidden="true"></i></span>
+                                <strong class="audit-panel__title">No dataset access</strong>
+                                <span class="audit-panel__text">Insufficient permissions to the underlying data set.</span>
+                                <button class="restricted__btn restricted__btn--ghost" type="button" data-dataset-title="{{ active_view.dataset.title }}" data-dataset-message="{{ active_view.dataset.detail }}">See details</button>
+                            </div>
+                        {% endif %}
+                    </article>
+                {% endif %}
             </div>
 
             <div class="utpras-grid__side">
@@ -142,9 +223,6 @@
                             <div class="audit-card__table-wrap">
                                 <div class="audit-card__table-head">
                                     <span class="audit-card__count">{{ active_view.sectors.total_rows }} sector{{ active_view.sectors.total_rows|pluralize }}</span>
-                                    {% if active_view.sectors.can_edit %}
-                                        <a class="edit-strip__btn" href="{{ active_view.sectors.edit_url }}">Edit <i class="fas fa-pen" aria-hidden="true"></i></a>
-                                    {% endif %}
                                 </div>
                                 <div class="audit-card__table-scroll utpras-sectors-card__scroll">
                                     <table class="audit-table utpras-sectors-table">
@@ -170,39 +248,28 @@
                             </div>
                         {% endif %}
                     </article>
-                {% else %}
-                    <h3 class="audit-column__title">MCC / RPL status</h3>
+                {% elif active_tab == 'mcc-rpl' %}
                     <article class="audit-card utpras-chart-card">
                         {% if active_view.program_chart.items %}
-                            <div class="program-bars" aria-label="MCC and RPL bar graph">
-                                <div class="program-bars__head">
-                                    <span>Distribution</span>
-                                    <span>{{ active_view.program_chart.total }} total</span>
+                            <header class="utpras-chart-head">
+                                <h4 class="utpras-block-head__title">MCC / RPL distribution</h4>
+                                <span class="utpras-chart-total"><span class="utpras-chart-total__value">{{ active_view.program_chart.total }} total</span></span>
+                            </header>
+                            <div class="pie-chart">
+                                <div class="pie-chart__ring" style="{{ active_view.program_chart.style }}" aria-hidden="true"></div>
+                                <div class="pie-chart__legend" aria-label="MCC and RPL distribution">
+                                    {% for item in active_view.program_chart.items %}
+                                        <div class="pie-chart__legend-row">
+                                            <span class="pie-chart__dot" style="background: {{ item.color }};"></span>
+                                            <span class="pie-chart__label">{{ item.label }}</span>
+                                            <span class="pie-chart__value" style="color: {{ item.color }};">{{ item.count_display }} <small>({{ item.percent_display }}%)</small></span>
+                                        </div>
+                                    {% endfor %}
                                 </div>
-                                {% for item in active_view.program_chart.items %}
-                                    <div class="program-bar">
-                                        <div class="program-bar__meta">
-                                            <span class="program-bar__label">{{ item.label }}</span>
-                                            <span class="program-bar__value">{{ item.count_display }} ({{ item.percent_display }}%)</span>
-                                        </div>
-                                        <div class="program-bar__track" aria-hidden="true">
-                                            <span class="program-bar__fill" style="width: {{ item.width }}%; background: {{ item.color }};"></span>
-                                        </div>
-                                    </div>
-                                {% endfor %}
                             </div>
                         {% else %}
                             <p class="audit-table__empty">No MCC/RPL status data available.</p>
                         {% endif %}
-                    </article>
-
-                    <h3 class="audit-column__title">Record notes</h3>
-                    <article class="audit-card">
-                        <div class="audit-card__panel" style="min-height:180px;">
-                            <span class="audit-panel__icon"><i class="fas fa-circle-info" aria-hidden="true"></i></span>
-                            <strong class="audit-panel__title">MCC / RPL dataset</strong>
-                            <span class="audit-panel__text">Upload the MCC/RPL workbook to populate the table, totals, and distribution chart.</span>
-                        </div>
                     </article>
                 {% endif %}
             </div>
@@ -220,9 +287,6 @@
                             </div>
                             <strong class="utpras-summary-stat__value">{{ active_view.count.value|default:"0" }}</strong>
                             <span class="utpras-summary-stat__hint">{{ active_view.count.unit|capfirst }} registered in UTPRAS</span>
-                            {% if active_view.dataset.can_edit %}
-                                <a class="edit-strip__btn utpras-summary-stat__edit" href="{{ active_view.dataset.edit_url }}">Edit <i class="fas fa-pen" aria-hidden="true"></i></a>
-                            {% endif %}
                         </div>
                     </div>
                     <div class="utpras-diploma-chart">
@@ -279,8 +343,7 @@
                         </div>
                         <div class="audit-count__access">
                             {% if active_view.dataset.can_edit %}
-                                <a class="edit-strip__btn audit-count__edit" href="{{ active_view.dataset.edit_url }}">Edit <i class="fas fa-pen" aria-hidden="true"></i></a>
-                            {% else %}
+                                {% else %}
                                 <span class="audit-count__mini-lock"><i class="fas fa-lock" aria-hidden="true"></i></span>
                                 <span class="audit-count__mini-text">Insufficient permissions to the data set.</span>
                             {% endif %}
@@ -297,9 +360,6 @@
                         <div class="audit-card__table-wrap">
                             <div class="audit-card__table-head">
                                 <span class="audit-card__count">{{ active_view.dataset.total_rows }} record{{ active_view.dataset.total_rows|pluralize }}</span>
-                                {% if active_view.dataset.can_edit %}
-                                    <a class="edit-strip__btn" href="{{ active_view.dataset.edit_url }}">Edit <i class="fas fa-pen" aria-hidden="true"></i></a>
-                                {% endif %}
                             </div>
                             <div class="audit-card__table-scroll">
                                 <table class="audit-table">
@@ -327,3 +387,7 @@
         </div>
     {% endif %}
 </section>
+
+
+
+

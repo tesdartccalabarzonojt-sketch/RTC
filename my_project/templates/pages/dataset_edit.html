@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% load static %}
 
 {% block title %}Edit {{ dataset.label }} | TESDA Regional Training Center - Calabarzon{% endblock %}
@@ -17,7 +17,7 @@
 
         <main class="account-main">
             <section class="auth-card auth-card--wide auth-card--editor" aria-labelledby="edit-title">
-                <span class="auth-eyebrow">{{ office.name }}</span>
+                <span class="auth-eyebrow">{{ office.display_name }}</span>
                 <h1 class="auth-title" id="edit-title">{{ dataset.label }}</h1>
                 <p class="auth-lead">Update this dataset with an Excel workbook or a connected Google Sheet. Changes appear on the workspace pages.</p>
 
@@ -272,3 +272,4 @@
 {% block scripts %}
     <script type="module" src="{% static 'js/pages/account/main.js' %}"></script>
 {% endblock %}
+

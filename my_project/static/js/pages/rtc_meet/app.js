@@ -194,6 +194,10 @@ export function createRtcMeet({ root = document, container = document.body } = {
             return;
         }
         openModal('Register a meeting', forms.meetingFormMarkup(config));
+        const form = select('[data-rtc-stepper]', dialogBody);
+        if (form) {
+            setFormStep(form, 1);
+        }
     }
 
     function openMeetingDetail(id) {
@@ -256,6 +260,77 @@ export function createRtcMeet({ root = document, container = document.body } = {
                 config,
             );
         }
+    }
+
+    function stepperElements(form) {
+        const steps = selectAll('[data-rtc-step]', form);
+        return {
+            steps,
+            indicators: selectAll('[data-rtc-step-indicator]', form),
+            count: select('[data-rtc-step-count]', form),
+            prev: select('[data-rtc-action="form-prev"]', form),
+            next: select('[data-rtc-action="form-next"]', form),
+            submit: select('[data-rtc-form-submit]', form),
+            total: steps.length,
+        };
+    }
+
+    function currentFormStep(form) {
+        return Number(form?.dataset.currentStep || 1);
+    }
+
+    function setFormStep(form, step) {
+        const ui = stepperElements(form);
+        const total = ui.total || 1;
+        const target = Math.min(Math.max(step, 1), total);
+        form.dataset.currentStep = String(target);
+
+        ui.steps.forEach((section) => {
+            const active = Number(section.dataset.rtcStep) === target;
+            section.hidden = !active;
+            section.classList.toggle('is-active', active);
+        });
+
+        ui.indicators.forEach((indicator) => {
+            const value = Number(indicator.dataset.rtcStepIndicator);
+            indicator.classList.toggle('is-active', value === target);
+            indicator.classList.toggle('is-done', value < target);
+        });
+
+        if (ui.count) {
+            ui.count.textContent = `Step ${target} of ${total}`;
+        }
+        if (ui.prev) {
+            ui.prev.hidden = target === 1;
+        }
+        if (ui.next) {
+            ui.next.hidden = target === total;
+        }
+        if (ui.submit) {
+            ui.submit.hidden = target !== total;
+        }
+
+        const activeStep = ui.steps.find((section) => Number(section.dataset.rtcStep) === target);
+        const field = activeStep?.querySelector('input, select, textarea');
+        if (field) {
+            field.focus({ preventScroll: true });
+        }
+        dialogBody.scrollTop = 0;
+    }
+
+    function validateFormStep(form) {
+        const activeStep = select(`[data-rtc-step="${currentFormStep(form)}"]`, form);
+        if (!activeStep) {
+            return true;
+        }
+        for (const field of selectAll('input, select, textarea', activeStep)) {
+            if (!field.checkValidity()) {
+                field.reportValidity();
+                field.focus({ preventScroll: true });
+                return false;
+            }
+        }
+        return true;
     }
 
     function applyFilter(element) {
@@ -477,6 +552,38 @@ export function createRtcMeet({ root = document, container = document.body } = {
         });
     }
 
+    function openMinutes(url) {
+        const value = String(url || '').trim();
+        if (!value) {
+            notifier.show({
+                segments: [{ text: 'No minutes link is available for this meeting.' }],
+                icon: 'fa-triangle-exclamation',
+            });
+            return;
+        }
+
+        let parsed;
+        try {
+            parsed = new URL(value);
+        } catch {
+            notifier.show({
+                segments: [{ text: 'The minutes link is not a valid URL.' }],
+                icon: 'fa-triangle-exclamation',
+            });
+            return;
+        }
+
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+            notifier.show({
+                segments: [{ text: 'The minutes link must start with http or https.' }],
+                icon: 'fa-triangle-exclamation',
+            });
+            return;
+        }
+
+        window.open(parsed.href, '_blank', 'noopener');
+    }
+
     root.addEventListener('click', (event) => {
         const tab = event.target.closest('[data-rtc-tab]');
         if (tab) {
@@ -500,6 +607,20 @@ export function createRtcMeet({ root = document, container = document.body } = {
             case 'modal-close':
                 closeModal();
                 break;
+            case 'form-next': {
+                const form = trigger.closest('[data-rtc-stepper]');
+                if (form && validateFormStep(form)) {
+                    setFormStep(form, currentFormStep(form) + 1);
+                }
+                break;
+            }
+            case 'form-prev': {
+                const form = trigger.closest('[data-rtc-stepper]');
+                if (form) {
+                    setFormStep(form, currentFormStep(form) - 1);
+                }
+                break;
+            }
             case 'meeting-new':
                 openMeetingForm();
                 break;
@@ -520,6 +641,9 @@ export function createRtcMeet({ root = document, container = document.body } = {
                 break;
             case 'export-json':
                 exportJson();
+                break;
+            case 'open-minutes':
+                openMinutes(trigger.dataset.url);
                 break;
             default:
                 break;
@@ -547,6 +671,31 @@ export function createRtcMeet({ root = document, container = document.body } = {
         }
 
         event.preventDefault();
+
+        if (form.matches('[data-rtc-stepper]')) {
+            const total = stepperElements(form).total;
+            const step = currentFormStep(form);
+            if (step < total) {
+                if (validateFormStep(form)) {
+                    setFormStep(form, step + 1);
+                }
+                return;
+            }
+
+            for (let index = 1; index <= total; index += 1) {
+                const section = select(`[data-rtc-step="${index}"]`, form);
+                const invalid = section
+                    ? Array.from(selectAll('input, select, textarea', section)).find((field) => !field.checkValidity())
+                    : null;
+                if (invalid) {
+                    setFormStep(form, index);
+                    invalid.reportValidity();
+                    invalid.focus({ preventScroll: true });
+                    return;
+                }
+            }
+        }
+
         const formData = new FormData(form);
 
         switch (form.dataset.rtcForm) {

@@ -23,26 +23,34 @@
                 {{ rtc_meet_data|json_script:"rtc-meet-data" }}
                 {{ rtc_meet_config|json_script:"rtc-meet-config" }}
                 <div class="rtc-meet-tabs" role="tablist" aria-label="RTC-MEET sections">
-                    <button type="button" class="rtc-meet-tab is-active" role="tab" aria-selected="true" data-rtc-tab="dashboard">
-                        <i class="fas fa-table-cells-large" aria-hidden="true"></i>
-                        <span>Dashboard</span>
-                    </button>
-                    <button type="button" class="rtc-meet-tab" role="tab" aria-selected="false" data-rtc-tab="meetings">
-                        <i class="fas fa-book-open" aria-hidden="true"></i>
-                        <span>Meeting Registry</span>
-                    </button>
-                    <button type="button" class="rtc-meet-tab" role="tab" aria-selected="false" data-rtc-tab="actions">
-                        <i class="fas fa-list-check" aria-hidden="true"></i>
-                        <span>Action Tracker</span>
-                    </button>
-                    <button type="button" class="rtc-meet-tab" role="tab" aria-selected="false" data-rtc-tab="reports">
-                        <i class="fas fa-chart-line" aria-hidden="true"></i>
-                        <span>Reports</span>
-                    </button>
-                    <button type="button" class="rtc-meet-tab" role="tab" aria-selected="false" data-rtc-tab="settings">
-                        <i class="fas fa-database" aria-hidden="true"></i>
-                        <span>Data &amp; Settings</span>
-                    </button>
+                    <div class="rtc-meet-tabs__label" aria-hidden="true">
+                        <span class="rtc-meet-tabs__label-icon">
+                            <i class="fas fa-layer-group"></i>
+                        </span>
+                        <span class="rtc-meet-tabs__label-text">Workspace</span>
+                    </div>
+                    <div class="rtc-meet-tabs__rail">
+                        <button type="button" class="rtc-meet-tab is-active" role="tab" aria-selected="true" data-rtc-tab="dashboard">
+                            <span class="rtc-meet-tab__icon"><i class="fas fa-table-cells-large" aria-hidden="true"></i></span>
+                            <span class="rtc-meet-tab__text">Dashboard</span>
+                        </button>
+                        <button type="button" class="rtc-meet-tab" role="tab" aria-selected="false" data-rtc-tab="meetings">
+                            <span class="rtc-meet-tab__icon"><i class="fas fa-book-open" aria-hidden="true"></i></span>
+                            <span class="rtc-meet-tab__text">Meeting Registry</span>
+                        </button>
+                        <button type="button" class="rtc-meet-tab" role="tab" aria-selected="false" data-rtc-tab="actions">
+                            <span class="rtc-meet-tab__icon"><i class="fas fa-list-check" aria-hidden="true"></i></span>
+                            <span class="rtc-meet-tab__text">Action Tracker</span>
+                        </button>
+                        <button type="button" class="rtc-meet-tab" role="tab" aria-selected="false" data-rtc-tab="reports">
+                            <span class="rtc-meet-tab__icon"><i class="fas fa-chart-line" aria-hidden="true"></i></span>
+                            <span class="rtc-meet-tab__text">Reports</span>
+                        </button>
+                        <button type="button" class="rtc-meet-tab" role="tab" aria-selected="false" data-rtc-tab="settings">
+                            <span class="rtc-meet-tab__icon"><i class="fas fa-database" aria-hidden="true"></i></span>
+                            <span class="rtc-meet-tab__text">Data &amp; Settings</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="rtc-meet-view" data-rtc-view aria-live="polite"></div>

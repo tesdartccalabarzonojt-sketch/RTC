@@ -1,68 +1,142 @@
 import { escapeHtml, formatDate, statusPill } from './helpers.js';
 
-function typeOptions(types) {
-    return types
+function typeOptions(types, { includePlaceholder = false } = {}) {
+    const placeholder = includePlaceholder
+        ? '<option value="" disabled selected>Select a meeting type</option>'
+        : '';
+    const options = types
         .map((type) => `<option value="${escapeHtml(type)}">${escapeHtml(type)}</option>`)
         .join('');
+
+    return `${placeholder}${options}`;
 }
 
 export function meetingFormMarkup(config) {
     return `
-        <form class="rtc-form" data-rtc-form="meeting">
-            <div class="rtc-form-grid">
-                <div class="rtc-field rtc-field--full">
-                    <label for="rtc-meeting-title">Meeting title *</label>
-                    <input id="rtc-meeting-title" class="rtc-input" name="title" required>
+        <form class="rtc-form" data-rtc-form="meeting" data-rtc-stepper>
+            <div class="rtc-form-intro">
+                <p class="rtc-form-intro__title"><i class="fas fa-pen-to-square" aria-hidden="true"></i>Register a meeting</p>
+                <p class="rtc-form-intro__text">Fill this out one step at a time. Only fields marked <span class="rtc-required">*</span> are required.</p>
+            </div>
+
+            <div class="rtc-form-progress" aria-label="Form progress">
+                <div class="rtc-form-progress__item is-active" data-rtc-step-indicator="1">
+                    <span class="rtc-form-progress__dot">1</span>
+                    <span class="rtc-form-progress__label">Details</span>
                 </div>
-                <div class="rtc-field">
-                    <label for="rtc-meeting-type">Meeting type *</label>
-                    <select id="rtc-meeting-type" class="rtc-select" name="type" required>${typeOptions(config.meeting_types)}</select>
+                <span class="rtc-form-progress__line" aria-hidden="true"></span>
+                <div class="rtc-form-progress__item" data-rtc-step-indicator="2">
+                    <span class="rtc-form-progress__dot">2</span>
+                    <span class="rtc-form-progress__label">Schedule</span>
                 </div>
-                <div class="rtc-field">
-                    <label for="rtc-meeting-date">Date *</label>
-                    <input id="rtc-meeting-date" class="rtc-input" type="date" name="date" value="${escapeHtml(config.today)}" required>
+                <span class="rtc-form-progress__line" aria-hidden="true"></span>
+                <div class="rtc-form-progress__item" data-rtc-step-indicator="3">
+                    <span class="rtc-form-progress__dot">3</span>
+                    <span class="rtc-form-progress__label">People</span>
                 </div>
-                <div class="rtc-field">
-                    <label for="rtc-meeting-start">Start time</label>
-                    <input id="rtc-meeting-start" class="rtc-input" type="time" name="start">
-                </div>
-                <div class="rtc-field">
-                    <label for="rtc-meeting-end">End time</label>
-                    <input id="rtc-meeting-end" class="rtc-input" type="time" name="end">
-                </div>
-                <div class="rtc-field">
-                    <label for="rtc-meeting-venue">Venue / platform</label>
-                    <input id="rtc-meeting-venue" class="rtc-input" name="venue">
-                </div>
-                <div class="rtc-field">
-                    <label for="rtc-meeting-unit">Convening office / unit *</label>
-                    <input id="rtc-meeting-unit" class="rtc-input" name="unit" required>
-                </div>
-                <div class="rtc-field">
-                    <label for="rtc-meeting-chair">Presiding officer</label>
-                    <input id="rtc-meeting-chair" class="rtc-input" name="chair">
-                </div>
-                <div class="rtc-field">
-                    <label for="rtc-meeting-secretariat">Secretariat</label>
-                    <input id="rtc-meeting-secretariat" class="rtc-input" name="secretariat">
-                </div>
-                <div class="rtc-field rtc-field--full">
-                    <label for="rtc-meeting-purpose">Meeting purpose</label>
-                    <textarea id="rtc-meeting-purpose" class="rtc-textarea" name="purpose"></textarea>
-                </div>
-                <div class="rtc-field rtc-field--full">
-                    <label for="rtc-meeting-minutes">Link to approved minutes (SharePoint URL)</label>
-                    <input id="rtc-meeting-minutes" class="rtc-input" name="minutes" type="url" placeholder="https://…">
-                </div>
-                <div class="rtc-field">
-                    <label for="rtc-meeting-attendees">Number of attendees</label>
-                    <input id="rtc-meeting-attendees" class="rtc-input" name="attendees" type="number" min="0" value="0">
+                <span class="rtc-form-progress__line" aria-hidden="true"></span>
+                <div class="rtc-form-progress__item" data-rtc-step-indicator="4">
+                    <span class="rtc-form-progress__dot">4</span>
+                    <span class="rtc-form-progress__label">Minutes</span>
                 </div>
             </div>
-            <p class="rtc-form-note">The meeting is saved as <strong>For Approval</strong>. An administrator reviews the record and marks it approved.</p>
-            <div class="rtc-form-actions">
+            <p class="rtc-form-step-count" data-rtc-step-count>Step 1 of 4</p>
+
+            <div class="rtc-form-section rtc-form-step is-active" data-rtc-step="1">
+                <div class="rtc-form-section__head">
+                    <p class="rtc-form-section__title"><span class="rtc-form-section__num">1</span>Meeting details</p>
+                    <p class="rtc-form-section__sub">Basic information about the meeting.</p>
+                </div>
+                <div class="rtc-form-grid">
+                    <div class="rtc-field rtc-field--full">
+                        <label for="rtc-meeting-title">Meeting title <span class="rtc-required">*</span></label>
+                        <input id="rtc-meeting-title" class="rtc-input" name="title" placeholder="e.g., 1st Quarter Management Committee Meeting" autocomplete="off" required>
+                        <span class="rtc-field__hint">Use the official name of the meeting.</span>
+                    </div>
+                    <div class="rtc-field">
+                        <label for="rtc-meeting-type">Type of meeting <span class="rtc-required">*</span></label>
+                        <select id="rtc-meeting-type" class="rtc-select" name="type" required>${typeOptions(config.meeting_types, { includePlaceholder: true })}</select>
+                    </div>
+                    <div class="rtc-field">
+                        <label for="rtc-meeting-date">Date of meeting <span class="rtc-required">*</span></label>
+                        <input id="rtc-meeting-date" class="rtc-input" type="date" name="date" value="${escapeHtml(config.today)}" required>
+                    </div>
+                    <div class="rtc-field rtc-field--full">
+                        <label for="rtc-meeting-purpose">Purpose of the meeting <span class="rtc-field__optional">(optional)</span></label>
+                        <textarea id="rtc-meeting-purpose" class="rtc-textarea" name="purpose" rows="3" placeholder="Briefly describe what this meeting is about."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rtc-form-section rtc-form-step" data-rtc-step="2" hidden>
+                <div class="rtc-form-section__head">
+                    <p class="rtc-form-section__title"><span class="rtc-form-section__num">2</span>Schedule and venue</p>
+                    <p class="rtc-form-section__sub">When and where the meeting happened (or will happen).</p>
+                </div>
+                <div class="rtc-form-grid">
+                    <div class="rtc-field">
+                        <label for="rtc-meeting-start">Start time <span class="rtc-field__optional">(optional)</span></label>
+                        <input id="rtc-meeting-start" class="rtc-input" type="time" name="start">
+                    </div>
+                    <div class="rtc-field">
+                        <label for="rtc-meeting-end">End time <span class="rtc-field__optional">(optional)</span></label>
+                        <input id="rtc-meeting-end" class="rtc-input" type="time" name="end">
+                    </div>
+                    <div class="rtc-field rtc-field--full">
+                        <label for="rtc-meeting-venue">Venue or online meeting link <span class="rtc-field__optional">(optional)</span></label>
+                        <input id="rtc-meeting-venue" class="rtc-input" name="venue" placeholder="e.g., RTC Conference Room, or paste a Zoom/Teams link">
+                        <span class="rtc-field__hint">You can type a room name or paste an online meeting link.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rtc-form-section rtc-form-step" data-rtc-step="3" hidden>
+                <div class="rtc-form-section__head">
+                    <p class="rtc-form-section__title"><span class="rtc-form-section__num">3</span>People in charge</p>
+                    <p class="rtc-form-section__sub">Who organized and led the meeting.</p>
+                </div>
+                <div class="rtc-form-grid">
+                    <div class="rtc-field">
+                        <label for="rtc-meeting-unit">Office / unit that called the meeting <span class="rtc-required">*</span></label>
+                        <input id="rtc-meeting-unit" class="rtc-input" name="unit" placeholder="e.g., Regional Training Center" required>
+                    </div>
+                    <div class="rtc-field">
+                        <label for="rtc-meeting-chair">Presiding officer / chair <span class="rtc-field__optional">(optional)</span></label>
+                        <input id="rtc-meeting-chair" class="rtc-input" name="chair" placeholder="Name of the person who led the meeting">
+                    </div>
+                    <div class="rtc-field">
+                        <label for="rtc-meeting-secretariat">Secretariat / minutes taker <span class="rtc-field__optional">(optional)</span></label>
+                        <input id="rtc-meeting-secretariat" class="rtc-input" name="secretariat" placeholder="Name of the person who wrote the minutes">
+                    </div>
+                    <div class="rtc-field">
+                        <label for="rtc-meeting-attendees">Number of attendees <span class="rtc-field__optional">(optional)</span></label>
+                        <input id="rtc-meeting-attendees" class="rtc-input" name="attendees" type="number" min="0" inputmode="numeric" value="0" placeholder="0">
+                    </div>
+                </div>
+            </div>
+
+            <div class="rtc-form-section rtc-form-step" data-rtc-step="4" hidden>
+                <div class="rtc-form-section__head">
+                    <p class="rtc-form-section__title"><span class="rtc-form-section__num">4</span>Minutes</p>
+                    <p class="rtc-form-section__sub">Add the approved minutes link when it is available.</p>
+                </div>
+                <div class="rtc-form-grid">
+                    <div class="rtc-field rtc-field--full">
+                        <label for="rtc-meeting-minutes">Minutes link (Google Sheets / SharePoint) <span class="rtc-required">*</span></label>
+                        <input id="rtc-meeting-minutes" class="rtc-input" name="minutes" type="url" inputmode="url" placeholder="https://docs.google.com/spreadsheets/..." required>
+                        <span class="rtc-field__hint">Paste the Google Sheet or SharePoint link to the minutes. This is needed before saving the meeting record.</span>
+                    </div>
+                </div>
+                <p class="rtc-form-note"><i class="fas fa-circle-check" aria-hidden="true"></i><span>When you save, this meeting will be marked <strong>For Approval</strong>. An administrator will review it before it becomes <strong>Approved</strong>.</span></p>
+            </div>
+
+            <div class="rtc-form-actions rtc-form-actions--stepper">
                 <button type="button" class="rtc-btn" data-rtc-action="modal-close">Cancel</button>
-                <button type="submit" class="rtc-btn rtc-btn--primary">Save meeting</button>
+                <div class="rtc-form-actions__nav">
+                    <button type="button" class="rtc-btn" data-rtc-action="form-prev" hidden><i class="fas fa-arrow-left" aria-hidden="true"></i>Back</button>
+                    <button type="button" class="rtc-btn rtc-btn--primary" data-rtc-action="form-next">Next <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+                    <button type="submit" class="rtc-btn rtc-btn--primary" data-rtc-form-submit hidden><i class="fas fa-floppy-disk" aria-hidden="true"></i>Save meeting record</button>
+                </div>
             </div>
         </form>`;
 }
@@ -169,7 +243,7 @@ export function meetingDetailMarkup(store, meeting, config) {
         : '<p class="rtc-panel__note">No action items linked.</p>';
 
     const minutes = meeting.minutes
-        ? `<a class="rtc-link" href="${escapeHtml(meeting.minutes)}" target="_blank" rel="noopener">Open approved minutes <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>`
+        ? `<button type="button" class="rtc-link rtc-link--button" data-rtc-action="open-minutes" data-url="${escapeHtml(meeting.minutes)}">Open approved minutes <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></button>`
         : 'No approved minutes link recorded';
 
     const approver = meeting.approved_by

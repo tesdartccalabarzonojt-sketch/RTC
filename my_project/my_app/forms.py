@@ -8,8 +8,35 @@ from django.contrib.auth.forms import UserCreationForm
 
 from . import excel, sheets
 from .models import Office
+from .navigation import MODULES
 
 User = get_user_model()
+
+# Workspace modules shown in staff creation. Each module maps to the office
+# record(s) that back its editable datasets.
+MODULE_OFFICE_CHOICES = [(module['slug'], module['label']) for module in MODULES]
+MODULE_OFFICE_KEYS = {
+    'utpras': ('utpras',),
+    'assessment': ('assessment',),
+    'job-linkages': ('job-linkages',),
+    'registrar': (
+        'monitoring',
+        'scholarship',
+        'learners',
+        'programs',
+        'special-clients',
+    ),
+    'admin': ('admin',),
+    'compliance-audit': ('assessment', 'utpras'),
+    'rtc-meet': ('rtc-meet',),
+}
+MODULE_OFFICE_DEFAULTS = {
+    module['slug']: {
+        'name': module['label'],
+        'description': module.get('hint', ''),
+    }
+    for module in MODULES
+}
 
 
 class DatasetSheetForm(forms.Form):
@@ -68,11 +95,12 @@ class StaffCreateForm(UserCreationForm):
     first_name = forms.CharField(max_length=150, label='First name')
     last_name = forms.CharField(max_length=150, label='Last name')
     email = forms.EmailField(label='Email address')
-    offices = forms.ModelMultipleChoiceField(
-        queryset=Office.objects.all(),
+    offices = forms.MultipleChoiceField(
+        choices=MODULE_OFFICE_CHOICES,
         widget=forms.CheckboxSelectMultiple,
         required=True,
-        label='Offices this account may edit',
+        label='Offices',
+        help_text='Select the office(s) this staff account can edit.',
     )
     field_order = (
         'username',
@@ -101,6 +129,38 @@ class StaffCreateForm(UserCreationForm):
                 'password2',
             ]
         )
+
+    def clean_offices(self):
+        selected = self.cleaned_data['offices']
+        office_keys = []
+        for module_key in selected:
+            office_keys.extend(MODULE_OFFICE_KEYS.get(module_key, ()))
+        # Preserve order, remove duplicates.
+        seen = set()
+        unique_keys = []
+        for key in office_keys:
+            if key not in seen:
+                seen.add(key)
+                unique_keys.append(key)
+
+        offices = []
+        for key in unique_keys:
+            defaults = MODULE_OFFICE_DEFAULTS.get(key)
+            if defaults is None:
+                # Registrar sub-offices keep their existing registry names.
+                from .offices import get_office
+
+                config = get_office(key)
+                defaults = {
+                    'name': config['name'] if config else key,
+                    'description': config.get('description', '') if config else '',
+                }
+            office, _ = Office.objects.get_or_create(
+                key=key,
+                defaults=defaults,
+            )
+            offices.append(office)
+        return offices
 
     def save(self, commit=True):
         user = super().save(commit=False)

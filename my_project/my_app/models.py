@@ -26,7 +26,15 @@ class Office(models.Model):
         ordering = ('name',)
 
     def __str__(self):
-        return self.name
+        return self.display_name
+
+    @property
+    def display_name(self):
+        """Return the workspace-aligned name from the office registry."""
+        from .offices import get_office
+
+        config = get_office(self.key)
+        return config['name'] if config else self.name
 
 
 class StaffProfile(models.Model):

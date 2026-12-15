@@ -15,6 +15,25 @@
     }
 }
 
+@media (max-width: 980px) {
+    .rtc-meet-tabs {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .rtc-meet-tabs__label {
+        padding: 2px 2px 10px;
+        border-right: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .rtc-meet-tabs__rail {
+        width: 100%;
+    }
+}
+
 @media (max-width: 720px) {
     body.page-rtc-meet .rtc-meet-shell {
         width: calc(100% - 32px);
@@ -27,23 +46,18 @@
     }
 
     .rtc-meet-tabs {
-        padding: 6px;
-        border-radius: 16px;
+        padding: 10px;
+        border-radius: 18px;
     }
 
     .rtc-meet-tab {
-        flex: 1 1 auto;
-        justify-content: center;
-        padding: 9px 11px;
-        font-size: 0.76rem;
+        padding: 10px 14px;
+        font-size: 0.78rem;
     }
 
-    .rtc-meet-tab span {
-        display: none;
-    }
-
-    .rtc-meet-tab i {
-        font-size: 0.95rem;
+    .rtc-meet-tab__icon {
+        width: 26px;
+        height: 26px;
     }
 
     .rtc-form-grid {

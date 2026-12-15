@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% load static %}
 
 {% block title %}Staff accounts | TESDA Regional Training Center - Calabarzon{% endblock %}
@@ -57,7 +57,7 @@
                                 <td>
                                     <span class="office-tags">
                                         {% for office in profile.offices.all %}
-                                            <span class="office-tag">{{ office.name }}</span>
+                                            <span class="office-tag">{{ office.display_name }}</span>
                                         {% empty %}
                                             <span class="office-tag office-tag--muted">No office assigned</span>
                                         {% endfor %}
@@ -91,3 +91,4 @@
 {% block scripts %}
     <script type="module" src="{% static 'js/pages/account/main.js' %}"></script>
 {% endblock %}
+

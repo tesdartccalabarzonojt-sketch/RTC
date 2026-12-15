@@ -35,10 +35,10 @@ function headingMarkup({ eyebrow, title, subtitle, actions = '' }) {
 
 function minutesCell(minutes) {
     if (!minutes) {
-        return '<span class="rtc-muted">Not uploaded</span>';
+        return '<span class="rtc-muted">No minutes link</span>';
     }
 
-    return `<a class="rtc-link" href="${escapeHtml(minutes)}" target="_blank" rel="noopener">Open minutes <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>`;
+    return `<button type="button" class="rtc-link rtc-link--button" data-rtc-action="open-minutes" data-url="${escapeHtml(minutes)}">Open minutes <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></button>`;
 }
 
 export function filterMeetings(store, { search = '', type = '', year = '' } = {}) {
@@ -190,9 +190,7 @@ export function dashboardView(store, config) {
     const delayed = actions.filter(
         (action) => action.status === 'Delayed' || isOverdue(action),
     ).length;
-    const attention = actions
-        .filter((action) => action.status === 'Delayed' || isOverdue(action))
-        .slice(0, 5);
+    const pendingMeetings = meetings.filter((meeting) => meeting.approval === 'For Approval');
     const recentMeetings = meetings
         .slice()
         .sort((left, right) => String(right.date).localeCompare(String(left.date)))
@@ -247,20 +245,21 @@ export function dashboardView(store, config) {
         )
         .join('');
 
-    const attentionMarkup = attention.length
-        ? attention
+    const attentionMarkup = pendingMeetings.length
+        ? pendingMeetings
+              .slice(0, 5)
               .map(
-                  (action) => `
+                  (meeting) => `
                 <div class="rtc-notice">
-                    <span class="rtc-notice__dot" aria-hidden="true"></span>
+                    <span class="rtc-notice__dot rtc-notice__dot--amber" aria-hidden="true"></span>
                     <div class="rtc-notice__body">
-                        <span class="rtc-notice__title">${escapeHtml(action.task)}</span>
-                        <span class="rtc-notice__meta">${escapeHtml(action.owner)} · Due ${formatDate(action.due)}</span>
+                        <span class="rtc-notice__title">${escapeHtml(meeting.title)}</span>
+                        <span class="rtc-notice__meta">${escapeHtml(meeting.id)} · ${formatDate(meeting.date)} · For Approval</span>
                     </div>
                 </div>`,
               )
               .join('')
-        : '<div class="rtc-empty">No overdue actions.</div>';
+        : '<div class="rtc-empty">No meetings waiting for approval.</div>';
 
     return `
         ${headingMarkup({
@@ -286,7 +285,7 @@ export function dashboardView(store, config) {
             <article class="rtc-panel">
                 <div class="rtc-panel__head">
                     <h3 class="rtc-panel__title">Attention required</h3>
-                    <span class="rtc-panel__hint">${delayed} flagged</span>
+                    <span class="rtc-panel__hint">${pendingMeetings.length} for approval</span>
                 </div>
                 <div class="rtc-notice-list">${attentionMarkup}</div>
             </article>
@@ -479,38 +478,41 @@ export function settingsView(store, config) {
             ? 'Read-only account'
             : 'Preview (not signed in)';
     const accessDetail = config.can_approve
-        ? 'Register meetings, update action items, and approve meetings.'
+        ? 'You can register meetings, update action items, and approve meetings.'
         : config.can_register
-          ? 'Register meetings and update action items. Meeting approval belongs to administrators.'
+          ? 'You can register meetings and update action items. Only an administrator can approve meetings.'
           : config.authenticated
-            ? 'Your account is not assigned an RTC staff role, so the register is read-only.'
-            : 'Sign in with a staff account to register meetings and action items.';
+            ? 'You can view records, but you cannot add or change them yet. Ask the administrator for staff access.'
+            : 'You are viewing a preview. Sign in with a staff account to add or update records.';
 
     return `
         ${headingMarkup({
             eyebrow: 'Configuration',
             title: 'Data & Settings',
-            subtitle: 'Register source, account access, and institutional configuration.',
+            subtitle: 'See where records are saved, what your account can do, and how meeting approval works.',
         })}
         <div class="rtc-grid rtc-grid--even">
             <article class="rtc-panel">
                 <div class="rtc-panel__head">
-                    <h3 class="rtc-panel__title">Register data</h3>
+                    <h3 class="rtc-panel__title">Where records are saved</h3>
                 </div>
-                <p class="rtc-panel__note">Meetings and action items are stored in the RTC database and shared by signed-in staff. The page no longer keeps a separate copy in this browser.</p>
+                <p class="rtc-panel__note">Meeting records and action items are saved in the RTC database. Signed-in staff see the same shared records.</p>
+                <ul class="rtc-checklist">
+                    <li class="rtc-checklist__item"><i class="fas fa-database" aria-hidden="true"></i><span><strong>Shared system record.</strong> This page does not keep a separate copy in your browser.</span></li>
+                    <li class="rtc-checklist__item"><i class="fas fa-folder-open" aria-hidden="true"></i><span><strong>Files stay in SharePoint.</strong> Official minutes and evidence files are stored in the approved SharePoint library; this page keeps the record and the link.</span></li>
+                </ul>
                 <div class="rtc-inline-actions">
-                    <button type="button" class="rtc-btn" data-rtc-action="export-csv"><i class="fas fa-file-csv" aria-hidden="true"></i>Export action register</button>
-                    <button type="button" class="rtc-btn" data-rtc-action="export-json"><i class="fas fa-file-export" aria-hidden="true"></i>Export JSON backup</button>
+                    <button type="button" class="rtc-btn" data-rtc-action="export-csv"><i class="fas fa-file-csv" aria-hidden="true"></i>Download action list (CSV)</button>
+                    <button type="button" class="rtc-btn" data-rtc-action="export-json"><i class="fas fa-file-export" aria-hidden="true"></i>Download backup (JSON)</button>
                 </div>
-                <p class="rtc-panel__note">Official minutes and evidence files stay in the approved SharePoint library; this register stores the record and links only.</p>
             </article>
             <article class="rtc-panel">
                 <div class="rtc-panel__head">
-                    <h3 class="rtc-panel__title">Your access</h3>
+                    <h3 class="rtc-panel__title">Your account access</h3>
                 </div>
                 <div class="rtc-kv-grid">
                     <div class="rtc-kv">
-                        <small>Role</small>
+                        <small>Your role</small>
                         <b>${escapeHtml(accessLabel)}</b>
                     </div>
                     <div class="rtc-kv">
@@ -522,43 +524,64 @@ export function settingsView(store, config) {
                         <b>${store.actions.length}</b>
                     </div>
                 </div>
-                <p class="rtc-panel__note">${escapeHtml(accessDetail)}</p>
+                <p class="rtc-panel__note rtc-panel__note--strong"><i class="fas fa-circle-info" aria-hidden="true"></i>${escapeHtml(accessDetail)}</p>
             </article>
         </div>
         <div class="rtc-grid rtc-grid--even">
             <article class="rtc-panel">
                 <div class="rtc-panel__head">
-                    <h3 class="rtc-panel__title">Institutional configuration</h3>
+                    <h3 class="rtc-panel__title">Who handles each part</h3>
+                    <span class="rtc-panel__hint">Standard setup</span>
                 </div>
-                <div class="rtc-kv-grid">
-                    <div class="rtc-kv">
-                        <small>Meeting policy</small>
-                        <b>Approved minutes only</b>
+                <div class="rtc-role-list">
+                    <div class="rtc-role-list__item">
+                        <span class="rtc-role-list__label">Meeting minutes rule</span>
+                        <span class="rtc-role-list__value">Use approved minutes only</span>
                     </div>
-                    <div class="rtc-kv">
-                        <small>Encoding responsibility</small>
-                        <b>Meeting Secretariat</b>
+                    <div class="rtc-role-list__item">
+                        <span class="rtc-role-list__label">Who records meetings</span>
+                        <span class="rtc-role-list__value">Meeting Secretariat</span>
                     </div>
-                    <div class="rtc-kv">
-                        <small>Action update responsibility</small>
-                        <b>Assigned personnel</b>
+                    <div class="rtc-role-list__item">
+                        <span class="rtc-role-list__label">Who updates action items</span>
+                        <span class="rtc-role-list__value">Assigned personnel</span>
                     </div>
-                    <div class="rtc-kv">
-                        <small>Verification</small>
-                        <b>Designated evaluator</b>
+                    <div class="rtc-role-list__item">
+                        <span class="rtc-role-list__label">Who checks completion</span>
+                        <span class="rtc-role-list__value">Designated evaluator</span>
                     </div>
                 </div>
             </article>
             <article class="rtc-panel">
                 <div class="rtc-panel__head">
-                    <h3 class="rtc-panel__title">Approval workflow</h3>
+                    <h3 class="rtc-panel__title">How meeting approval works</h3>
                 </div>
-                <p class="rtc-panel__note">Staff register the meeting and upload the minutes link. The meeting is saved as <strong>For Approval</strong> until an administrator reviews the record and marks it <strong>Approved</strong>.</p>
-                <div class="rtc-inline-actions">
-                    <span class="rtc-pill rtc-pill--amber">For Approval</span>
-                    <i class="fas fa-arrow-right rtc-muted" aria-hidden="true"></i>
-                    <span class="rtc-pill rtc-pill--green">Approved</span>
-                </div>
+                <p class="rtc-panel__note">A meeting is not marked approved right away. It goes through a quick review first.</p>
+                <ol class="rtc-steps">
+                    <li class="rtc-step">
+                        <span class="rtc-step__num">1</span>
+                        <div class="rtc-step__body">
+                            <strong>Staff records the meeting</strong>
+                            <span>The Secretariat adds the meeting details and the minutes link.</span>
+                        </div>
+                        <span class="rtc-pill rtc-pill--amber">For Approval</span>
+                    </li>
+                    <li class="rtc-step">
+                        <span class="rtc-step__num">2</span>
+                        <div class="rtc-step__body">
+                            <strong>Administrator reviews it</strong>
+                            <span>The administrator checks the record and the minutes.</span>
+                        </div>
+                    </li>
+                    <li class="rtc-step">
+                        <span class="rtc-step__num rtc-step__num--done">3</span>
+                        <div class="rtc-step__body">
+                            <strong>Meeting is approved</strong>
+                            <span>Once confirmed, the meeting status becomes Approved.</span>
+                        </div>
+                        <span class="rtc-pill rtc-pill--green">Approved</span>
+                    </li>
+                </ol>
             </article>
         </div>`;
 }

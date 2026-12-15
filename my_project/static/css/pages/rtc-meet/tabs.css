@@ -1,63 +1,166 @@
 /* ===== SECTION TABS ===== */
 .rtc-meet-tabs {
+    position: relative;
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05)),
+        rgba(7, 20, 72, 0.32);
+    box-shadow:
+        0 18px 36px rgba(4, 10, 40, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    overflow: hidden;
+}
+
+.rtc-meet-tabs::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 24px;
+    right: 24px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+    pointer-events: none;
+}
+
+.rtc-meet-tabs__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    padding: 4px 18px 4px 2px;
+    border-right: 1px solid rgba(255, 255, 255, 0.18);
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.rtc-meet-tabs__label-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #dce8ff;
+    font-size: 0.82rem;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.rtc-meet-tabs__label-text {
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.rtc-meet-tabs__rail {
+    display: flex;
+    align-items: center;
     gap: 6px;
-    padding: 8px;
-    border-radius: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.55);
-    background: rgba(255, 255, 255, 0.96);
-    box-shadow: var(--shadow-card);
-    backdrop-filter: blur(14px);
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+.rtc-meet-tabs__rail::-webkit-scrollbar {
+    display: none;
 }
 
 .rtc-meet-tab {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 10px;
+    flex: 0 0 auto;
     padding: 11px 16px;
     border: 1px solid transparent;
     border-radius: 14px;
     background: transparent;
-    color: var(--ink-soft);
+    color: rgba(231, 239, 255, 0.82);
     font-family: inherit;
-    font-size: 0.84rem;
+    font-size: 0.83rem;
     font-weight: 700;
     line-height: 1;
+    white-space: nowrap;
     cursor: pointer;
     transition:
         background 0.25s ease,
         color 0.25s ease,
+        border-color 0.25s ease,
         transform 0.25s ease,
         box-shadow 0.25s ease;
 }
 
-.rtc-meet-tab i {
-    font-size: 0.82rem;
-    color: var(--royal-500);
-    transition: color 0.25s ease;
+.rtc-meet-tab__icon {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #c9d9ff;
+    font-size: 0.78rem;
+    transition:
+        background 0.25s ease,
+        color 0.25s ease,
+        transform 0.25s ease;
+}
+
+.rtc-meet-tab__text {
+    position: relative;
+    top: 0.5px;
 }
 
 .rtc-meet-tab:hover {
-    background: var(--paper-soft);
-    color: var(--royal-700);
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: var(--white);
     transform: translateY(-1px);
 }
 
+.rtc-meet-tab:hover .rtc-meet-tab__icon {
+    background: rgba(255, 255, 255, 0.16);
+    color: var(--white);
+}
+
 .rtc-meet-tab:focus-visible {
-    outline: 2px solid var(--royal-500);
+    outline: 2px solid rgba(255, 255, 255, 0.92);
     outline-offset: 2px;
 }
 
 .rtc-meet-tab.is-active,
 .rtc-meet-tab.is-active:hover {
-    background: linear-gradient(135deg, var(--royal-600), var(--royal-400));
-    border-color: transparent;
-    color: var(--white);
-    box-shadow: var(--shadow-blue);
+    background: linear-gradient(180deg, #ffffff, #edf3ff);
+    border-color: rgba(255, 255, 255, 0.95);
+    color: var(--royal-800);
+    box-shadow:
+        0 12px 24px rgba(5, 14, 48, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
     transform: none;
 }
 
-.rtc-meet-tab.is-active i {
+.rtc-meet-tab.is-active .rtc-meet-tab__icon {
+    background: linear-gradient(135deg, var(--royal-600), var(--royal-400));
     color: var(--white);
+    box-shadow: 0 6px 14px rgba(35, 69, 196, 0.28);
+}
+
+.rtc-meet-tab.is-active::after {
+    content: '';
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    bottom: -11px;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #9ec0ff, #ffffff, #9ec0ff);
+    box-shadow: 0 0 12px rgba(158, 192, 255, 0.55);
 }

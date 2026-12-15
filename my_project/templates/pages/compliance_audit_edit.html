@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% load static %}
 
 {% block title %}Edit Assessment &amp; UTPRAS | TESDA Regional Training Center - Calabarzon{% endblock %}
@@ -44,7 +44,7 @@
                                         {% if pair.entry.sheet_tab %}
                                             <span class="editor-sheet__badge">
                                                 <i class="fas fa-table-columns" aria-hidden="true"></i>
-                                                {{ pair.office.name }}: {{ pair.entry.sheet_tab }}
+                                                {{ pair.office.display_name }}: {{ pair.entry.sheet_tab }}
                                             </span>
                                         {% endif %}
                                     {% endfor %}
@@ -173,3 +173,4 @@
 {% block scripts %}
     <script type="module" src="{% static 'js/pages/account/main.js' %}"></script>
 {% endblock %}
+

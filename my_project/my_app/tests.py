@@ -1,4 +1,4 @@
-import json
+﻿import json
 import tempfile
 from datetime import date, timedelta
 from io import BytesIO
@@ -632,8 +632,6 @@ class StaffManagementTests(TestCase):
 
     def test_administrator_creates_staff_with_offices(self):
         self.client.login(username='admin', password='Rtc-Admin-Pass-2026')
-        offices = Office.objects.filter(key__in=['monitoring', 'utpras'])
-
         response = self.client.post(
             reverse('staff_create'),
             {
@@ -641,7 +639,7 @@ class StaffManagementTests(TestCase):
                 'first_name': 'New',
                 'last_name': 'Staff',
                 'email': 'new@example.com',
-                'offices': [office.pk for office in offices],
+                'offices': ['registrar', 'utpras'],
                 'password1': 'Rtc-New-Staff-2026',
                 'password2': 'Rtc-New-Staff-2026',
             },
@@ -656,7 +654,17 @@ class StaffManagementTests(TestCase):
         keys = set(
             user.staff_profile.offices.values_list('key', flat=True)
         )
-        self.assertEqual(keys, {'monitoring', 'utpras'})
+        self.assertEqual(
+            keys,
+            {
+                'monitoring',
+                'scholarship',
+                'learners',
+                'programs',
+                'special-clients',
+                'utpras',
+            },
+        )
 
 
 class DatasetEditPermissionTests(TestCase):
@@ -2292,3 +2300,6 @@ class SheetAutoSyncTests(TestCase):
         entry = DatasetEntry.objects.get(office__key='monitoring')
         self.assertEqual(len(entry.rows), 2)
         self.assertEqual(response.json()['version'], autosync.revision())
+
+
+

@@ -285,6 +285,27 @@ OFFICES = [
             },
         ],
     },
+    {
+        'key': 'job-linkages',
+        'name': 'Job Linkages',
+        'short': 'Job Linkages',
+        'description': 'Employment connections',
+        'datasets': [],
+    },
+    {
+        'key': 'admin',
+        'name': 'Admin',
+        'short': 'Admin',
+        'description': 'System administration',
+        'datasets': [],
+    },
+    {
+        'key': 'rtc-meet',
+        'name': 'RTC Meet',
+        'short': 'RTC Meet',
+        'description': 'Meetings and action items',
+        'datasets': [],
+    },
 ]
 
 OFFICE_INDEX = {office['key']: office for office in OFFICES}

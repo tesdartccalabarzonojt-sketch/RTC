@@ -92,3 +92,258 @@
     line-height: 1.5;
     color: var(--ink-muted);
 }
+
+/* ===== FORM SECTIONS ===== */
+.rtc-form-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+
+.rtc-form-section:first-of-type {
+    padding-top: 2px;
+    border-top: 0;
+}
+
+.rtc-form-section__title {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--royal-700);
+}
+
+.rtc-field__optional {
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--ink-muted);
+}
+
+.rtc-form-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.rtc-form-note i {
+    margin-top: 2px;
+    color: var(--royal-500);
+    flex: none;
+}
+
+.rtc-form-note--info {
+    border-color: rgba(65, 105, 225, 0.16);
+    background: rgba(65, 105, 225, 0.05);
+    color: var(--ink-soft);
+}
+
+/* ===== FRIENDLY FORM INTRO / HEADINGS ===== */
+.rtc-form-intro {
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(65, 105, 225, 0.16);
+    background: linear-gradient(180deg, rgba(65, 105, 225, 0.08), rgba(65, 105, 225, 0.03));
+}
+
+.rtc-form-intro__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--ink-strong);
+}
+
+.rtc-form-intro__title i {
+    color: var(--royal-600);
+}
+
+.rtc-form-intro__text {
+    margin-top: 5px;
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+}
+
+.rtc-required {
+    color: #c62845;
+    font-weight: 800;
+}
+
+.rtc-form-section__head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.rtc-form-section__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.rtc-form-section__num {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(65, 105, 225, 0.12);
+    color: var(--royal-700);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0;
+}
+
+.rtc-form-section__sub {
+    padding-left: 32px;
+    font-size: 0.76rem;
+    line-height: 1.5;
+    color: var(--ink-muted);
+}
+
+.rtc-field label {
+    text-transform: none;
+    letter-spacing: 0.01em;
+    font-size: 0.8rem;
+    color: var(--ink-strong);
+}
+
+.rtc-input,
+.rtc-select,
+.rtc-textarea {
+    padding: 12px 13px;
+    font-size: 0.88rem;
+    background: #fbfcff;
+}
+
+.rtc-input:hover,
+.rtc-select:hover,
+.rtc-textarea:hover {
+    border-color: rgba(65, 105, 225, 0.45);
+}
+
+.rtc-field:focus-within label {
+    color: var(--royal-700);
+}
+
+.rtc-input:invalid:not(:placeholder-shown),
+.rtc-select:invalid:not([value='']) {
+    border-color: rgba(198, 40, 69, 0.45);
+}
+
+/* ===== STEP-BY-STEP FORM ===== */
+.rtc-form-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 2px 0;
+}
+
+.rtc-form-progress__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--ink-muted);
+}
+
+.rtc-form-progress__dot {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: var(--white);
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--ink-muted);
+    flex: none;
+}
+
+.rtc-form-progress__label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.rtc-form-progress__line {
+    flex: 1;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--line-strong);
+    min-width: 10px;
+}
+
+.rtc-form-progress__item.is-active .rtc-form-progress__dot {
+    border-color: var(--royal-500);
+    background: linear-gradient(135deg, var(--royal-600), var(--royal-400));
+    color: var(--white);
+    box-shadow: 0 6px 14px rgba(35, 69, 196, 0.2);
+}
+
+.rtc-form-progress__item.is-active .rtc-form-progress__label {
+    color: var(--royal-700);
+}
+
+.rtc-form-progress__item.is-done .rtc-form-progress__dot {
+    border-color: rgba(27, 122, 69, 0.28);
+    background: rgba(27, 122, 69, 0.12);
+    color: #1b7a45;
+}
+
+.rtc-form-progress__item.is-done .rtc-form-progress__label {
+    color: #1b7a45;
+}
+
+.rtc-form-step-count {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+}
+
+.rtc-form-step[hidden] {
+    display: none !important;
+}
+
+.rtc-form-actions--stepper {
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.rtc-form-actions__nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-left: auto;
+}
+
+@media (max-width: 720px) {
+    .rtc-form-progress__label {
+        display: none;
+    }
+
+    .rtc-form-actions--stepper {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .rtc-form-actions__nav {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .rtc-form-actions__nav .rtc-btn,
+    .rtc-form-actions--stepper > .rtc-btn {
+        flex: 1;
+    }
+}
+
+.rtc-form [hidden] {
+    display: none !important;
+}

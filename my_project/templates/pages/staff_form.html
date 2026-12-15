@@ -36,6 +36,7 @@
                         {% if field.name == 'offices' %}
                             <fieldset class="office-fieldset">
                                 <legend>{{ field.label }}</legend>
+                                <p class="field-help office-fieldset__help">Select the offices this staff account can edit.</p>
                                 <div class="office-grid">
                                     {% for checkbox in field %}
                                         <label class="office-option">

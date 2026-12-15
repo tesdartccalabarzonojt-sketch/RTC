@@ -5,18 +5,37 @@
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
+    background: var(--royal-950);
+}
+
+.backdrop-photo {
+    position: absolute;
+    inset: 0;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    filter: saturate(0.72) brightness(0.56) contrast(1.05);
+    transform: scale(1.03);
+}
+
+.app-backdrop::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
     background:
-        radial-gradient(1100px 780px at 12% -10%, rgba(65, 105, 225, 0.62), transparent 62%),
-        radial-gradient(900px 700px at 100% 105%, rgba(143, 166, 246, 0.28), transparent 60%),
-        linear-gradient(160deg, var(--royal-800) 0%, var(--royal-700) 45%, var(--royal-950) 100%);
+        radial-gradient(1100px 780px at 12% -8%, rgba(65, 105, 225, 0.34), transparent 62%),
+        radial-gradient(900px 700px at 100% 105%, rgba(143, 166, 246, 0.2), transparent 60%),
+        linear-gradient(160deg, rgba(10, 20, 80, 0.58) 0%, rgba(15, 30, 107, 0.62) 45%, rgba(7, 15, 51, 0.78) 100%);
 }
 
 /* ===== AURORA ORBS ===== */
 .backdrop-orb {
     position: absolute;
+    z-index: 2;
     border-radius: 50%;
     filter: blur(90px);
-    opacity: 0.5;
+    opacity: 0.42;
     mix-blend-mode: screen;
     animation: orbDrift 20s ease-in-out infinite alternate;
 }
@@ -56,6 +75,7 @@
 .backdrop-grid {
     position: absolute;
     inset: -10%;
+    z-index: 2;
     background-image:
         linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
         linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);

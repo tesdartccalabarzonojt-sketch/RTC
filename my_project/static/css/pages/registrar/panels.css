@@ -1,7 +1,8 @@
 /* ===== IMPLEMENTATION TABLE ===== */
 .monitor-table-wrap {
     position: relative;
-    overflow-x: auto;
+    overflow: auto;
+    max-height: min(52vh, 420px);
     border-radius: var(--inner-radius);
     border: 1px solid var(--line);
     background: var(--white);
@@ -11,7 +12,14 @@
     width: 100%;
     min-width: 500px;
     border-collapse: collapse;
+    table-layout: fixed;
     font-size: 0.72rem;
+}
+
+.monitor-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
 }
 
 .monitor-table th {
@@ -24,13 +32,35 @@
     text-align: left;
     text-transform: uppercase;
     white-space: nowrap;
+    vertical-align: middle;
 }
 
 .monitor-table td {
     padding: 9px 11px;
     border-top: 1px solid var(--line);
     color: var(--ink-soft);
-    vertical-align: top;
+    vertical-align: middle;
+    line-height: 1.45;
+}
+
+.monitor-table th.monitor-col--num,
+.monitor-table td.monitor-cell--num {
+    width: 84px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.monitor-table th.monitor-col--date,
+.monitor-table td.monitor-cell--date {
+    width: 140px;
+    white-space: nowrap;
+}
+
+.monitor-table th.monitor-col--status,
+.monitor-table td.monitor-cell--status {
+    width: 118px;
+    text-align: center;
+    white-space: nowrap;
 }
 
 .monitor-table tbody tr:nth-child(even) {
@@ -128,6 +158,10 @@
 
 .monitor-more__btn i {
     font-size: 0.64rem;
+}
+
+.registrar-edit-strip {
+    margin-bottom: 18px;
 }
 
 /* ===== PANEL GRID ===== */

@@ -17,6 +17,17 @@
         {% include "partials/components/simple_header.html" with section_label="Staff accounts" section_icon="fa-user-gear" back_url=home_url back_label="Back to dashboard" %}
 
         <main class="account-main">
+            {% if messages %}
+                <div class="account-alerts" aria-live="polite">
+                    {% for message in messages %}
+                        <div class="auth-alert auth-alert--{{ message.tags|default:'info' }}" role="alert">
+                            <i class="fas {% if 'success' in message.tags %}fa-circle-check{% elif 'warning' in message.tags %}fa-triangle-exclamation{% elif 'error' in message.tags %}fa-circle-xmark{% else %}fa-circle-info{% endif %}" aria-hidden="true"></i>
+                            <span>{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
             <header class="account-page__head">
                 <div>
                     <span class="auth-eyebrow">Administration</span>
@@ -40,6 +51,7 @@
                             <th scope="col">Offices</th>
                             <th scope="col">Created</th>
                             <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -71,10 +83,16 @@
                                         <span class="status-badge status-badge--off">Inactive</span>
                                     {% endif %}
                                 </td>
+                                <td>
+                                    <a class="auth-submit auth-submit--inline auth-submit--small" href="{% url 'staff_password_reset' profile.user_id %}">
+                                        <i class="fas fa-key" aria-hidden="true"></i>
+                                        Reset password
+                                    </a>
+                                </td>
                             </tr>
                         {% empty %}
                             <tr>
-                                <td class="account-empty" colspan="4">
+                                <td class="account-empty" colspan="5">
                                     No staff accounts yet. Add one to grant office-level edit access.
                                 </td>
                             </tr>

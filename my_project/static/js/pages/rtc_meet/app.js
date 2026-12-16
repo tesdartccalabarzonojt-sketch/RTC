@@ -94,6 +94,17 @@ export function createRtcMeet({ root = document, container = document.body } = {
                 </div>`;
         }
 
+        if (config.can_approve) {
+            return `
+                <div class="rtc-access-note" role="status">
+                    <span class="rtc-access-note__icon"><i class="fas fa-user-shield" aria-hidden="true"></i></span>
+                    <div class="rtc-access-note__body">
+                        <strong>Administrator access</strong>
+                        <span>You can review and approve meetings. Staff accounts register meetings and update action items.</span>
+                    </div>
+                </div>`;
+        }
+
         return `
             <div class="rtc-access-note" role="status">
                 <span class="rtc-access-note__icon"><i class="fas fa-user-lock" aria-hidden="true"></i></span>
@@ -179,9 +190,11 @@ export function createRtcMeet({ root = document, container = document.body } = {
         notifier.show({
             segments: [
                 {
-                    text: config.authenticated
-                        ? 'Your account has read-only RTC-MEET access.'
-                        : 'Sign in with a staff account to register meetings.',
+                    text: config.can_approve
+                        ? 'Administrators can approve meetings, but only staff accounts can register meetings or update action items.'
+                        : config.authenticated
+                          ? 'Your account has read-only RTC-MEET access.'
+                          : 'Sign in with a staff account to register meetings.',
                 },
             ],
             icon: 'fa-lock',
@@ -200,6 +213,21 @@ export function createRtcMeet({ root = document, container = document.body } = {
         }
     }
 
+    function openMeetingEdit(id) {
+        if (!requireMember()) {
+            return;
+        }
+        const meeting = store.findMeeting(id);
+        if (!meeting) {
+            return;
+        }
+        openModal(`Edit meeting ${meeting.id}`, forms.meetingFormMarkup(config, meeting));
+        const form = select('[data-rtc-stepper]', dialogBody);
+        if (form) {
+            setFormStep(form, 1);
+        }
+    }
+
     function openMeetingDetail(id) {
         const meeting = store.findMeeting(id);
         if (!meeting) {
@@ -208,11 +236,14 @@ export function createRtcMeet({ root = document, container = document.body } = {
         openModal(meeting.title, forms.meetingDetailMarkup(store, meeting, config));
     }
 
-    function openActionForm() {
+    function openActionForm(meetingId = '') {
         if (!requireMember()) {
             return;
         }
-        openModal('Create action item', forms.actionFormMarkup(store));
+        openModal(
+            'Create action item',
+            forms.actionFormMarkup(store, { meetingId }),
+        );
     }
 
     function openActionUpdate(id) {
@@ -360,13 +391,15 @@ export function createRtcMeet({ root = document, container = document.body } = {
         }
     }
 
-    async function createMeeting(formData) {
-        if (!requireMember()) {
-            return;
-        }
-
+    function meetingPayload(formData) {
         const text = (name) => String(formData.get(name) || '').trim();
-        const meeting = {
+        const lines = (name) =>
+            text(name)
+                .split(/\r?\n/)
+                .map((line) => line.trim())
+                .filter(Boolean)
+                .map((line) => ({ title: line }));
+        return {
             title: text('title'),
             type: text('type'),
             date: text('date') || config.today,
@@ -379,7 +412,17 @@ export function createRtcMeet({ root = document, container = document.body } = {
             purpose: text('purpose'),
             minutes: text('minutes'),
             attendees: Number(text('attendees')) || 0,
+            agenda: lines('agenda'),
+            agreements: lines('agreements'),
         };
+    }
+
+    async function createMeeting(formData) {
+        if (!requireMember()) {
+            return;
+        }
+
+        const meeting = meetingPayload(formData);
 
         try {
             const result = await store.addMeeting(meeting);
@@ -392,6 +435,61 @@ export function createRtcMeet({ root = document, container = document.body } = {
                     { text: ' — awaiting administrator approval.' },
                 ],
                 icon: 'fa-calendar-check',
+            });
+        } catch (error) {
+            notifyError(error);
+        }
+    }
+
+    async function saveMeetingEdit(reference, formData) {
+        if (!requireMember() || !reference) {
+            return;
+        }
+
+        try {
+            await store.updateMeeting(reference, meetingPayload(formData));
+            closeModal();
+            render();
+            notifier.show({
+                segments: [
+                    { text: 'Meeting updated: ' },
+                    { text: reference, strong: true },
+                ],
+                icon: 'fa-pen-to-square',
+            });
+        } catch (error) {
+            notifyError(error);
+        }
+    }
+
+    async function deleteMeeting(reference) {
+        if (!config.can_delete || !reference) {
+            if (!config.can_delete) {
+                notifier.show({
+                    segments: [{ text: 'Only staff or administrator accounts can remove meetings.' }],
+                    icon: 'fa-lock',
+                });
+            }
+            return;
+        }
+
+        const meeting = store.findMeeting(reference);
+        const label = meeting ? `${meeting.id} — ${meeting.title}` : reference;
+        const confirmed = window.confirm(`Remove meeting ${label}? This will also remove its action items. This cannot be undone.`);
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            await store.deleteMeeting(reference);
+            closeModal();
+            render();
+            notifier.show({
+                segments: [
+                    { text: 'Meeting removed: ' },
+                    { text: reference, strong: true },
+                ],
+                icon: 'fa-trash',
             });
         } catch (error) {
             notifyError(error);
@@ -424,6 +522,40 @@ export function createRtcMeet({ root = document, container = document.body } = {
                     { text: result.created, strong: true },
                 ],
                 icon: 'fa-list-check',
+            });
+        } catch (error) {
+            notifyError(error);
+        }
+    }
+
+    async function deleteAction(reference) {
+        if (!config.can_delete || !reference) {
+            if (!config.can_delete) {
+                notifier.show({
+                    segments: [{ text: 'Only staff or administrator accounts can remove action items.' }],
+                    icon: 'fa-lock',
+                });
+            }
+            return;
+        }
+
+        const action = store.findAction(reference);
+        const label = action ? `${action.id} — ${action.task}` : reference;
+        const confirmed = window.confirm(`Remove action item ${label}? This cannot be undone.`);
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            await store.deleteAction(reference);
+            closeModal();
+            render();
+            notifier.show({
+                segments: [
+                    { text: 'Action item removed: ' },
+                    { text: reference, strong: true },
+                ],
+                icon: 'fa-trash',
             });
         } catch (error) {
             notifyError(error);
@@ -490,6 +622,44 @@ export function createRtcMeet({ root = document, container = document.body } = {
                     { text: id, strong: true },
                 ],
                 icon: 'fa-circle-check',
+            });
+        } catch (error) {
+            notifyError(error);
+        }
+    }
+
+    async function unapproveMeeting(id) {
+        if (!config.can_approve) {
+            notifier.show({
+                segments: [{ text: 'Only administrators can change meeting approval.' }],
+                icon: 'fa-lock',
+            });
+            return;
+        }
+
+        const meeting = store.findMeeting(id);
+        if (!meeting) {
+            return;
+        }
+
+        const confirmed = window.confirm(
+            `Undo approval for ${meeting.id} — ${meeting.title}? The meeting will be returned to For Approval.`,
+        );
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            await store.unapproveMeeting(id);
+            closeModal();
+            render();
+            notifier.show({
+                segments: [
+                    { text: 'Approval removed: ' },
+                    { text: id, strong: true },
+                    { text: ' is now For Approval.' },
+                ],
+                icon: 'fa-rotate-left',
             });
         } catch (error) {
             notifyError(error);
@@ -627,14 +797,26 @@ export function createRtcMeet({ root = document, container = document.body } = {
             case 'meeting-view':
                 openMeetingDetail(trigger.dataset.id);
                 break;
+            case 'meeting-edit':
+                openMeetingEdit(trigger.dataset.id);
+                break;
+            case 'meeting-delete':
+                deleteMeeting(trigger.dataset.id);
+                break;
             case 'meeting-approve':
                 approveMeeting(trigger.dataset.id);
                 break;
+            case 'meeting-unapprove':
+                unapproveMeeting(trigger.dataset.id);
+                break;
             case 'action-new':
-                openActionForm();
+                openActionForm(trigger.dataset.meeting || '');
                 break;
             case 'action-update':
                 openActionUpdate(trigger.dataset.id);
+                break;
+            case 'action-delete':
+                deleteAction(trigger.dataset.id);
                 break;
             case 'export-csv':
                 exportCsv();
@@ -701,6 +883,9 @@ export function createRtcMeet({ root = document, container = document.body } = {
         switch (form.dataset.rtcForm) {
             case 'meeting':
                 createMeeting(formData);
+                break;
+            case 'meeting-edit':
+                saveMeetingEdit(form.dataset.rtcMeetingId, formData);
                 break;
             case 'action':
                 createAction(formData);

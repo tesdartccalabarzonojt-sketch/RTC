@@ -1,4 +1,4 @@
-{% comment %}
+﻿{% comment %}
     Tabular dataset table. Renders the given precomputed rows only, so the
     workspace panel and the full-record dialog share one row layout.
     Expects: panel (for columns) and rows (list of cell lists).
@@ -7,7 +7,7 @@
     <thead>
         <tr>
             {% for column in panel.columns %}
-                <th scope="col" title="{{ column.help }}">{{ column.label }}</th>
+                <th scope="col" title="{{ column.help }}" class="{% if column.key == 'slots' %}monitor-col--num{% elif column.key == 'indicative_date' or column.key == 'implementation_date' %}monitor-col--date{% elif column.key == 'status' %}monitor-col--status{% endif %}">{{ column.label }}</th>
             {% endfor %}
         </tr>
     </thead>
@@ -15,7 +15,7 @@
         {% for row in rows %}
             <tr>
                 {% for cell in row %}
-                    <td>
+                    <td class="{% if cell.key == 'slots' %}monitor-cell--num{% elif cell.key == 'indicative_date' or cell.key == 'implementation_date' %}monitor-cell--date{% elif cell.status %}monitor-cell--status{% endif %}">
                         {% if cell.status %}
                             <span class="monitor-status">{{ cell.value }}</span>
                         {% else %}

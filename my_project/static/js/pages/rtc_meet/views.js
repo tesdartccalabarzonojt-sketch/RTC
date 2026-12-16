@@ -144,8 +144,11 @@ export function actionTableMarkup(actions, config) {
                 <td>${statusPill(action.status)}</td>
                 <td>
                     ${
-                        config.can_register
-                            ? `<button type="button" class="rtc-btn rtc-btn--small" data-rtc-action="action-update" data-id="${escapeHtml(action.id)}">Update</button>`
+                        config.can_register || config.can_delete
+                            ? `<div class="rtc-inline-actions">
+                                ${config.can_register ? `<button type="button" class="rtc-btn rtc-btn--small" data-rtc-action="action-update" data-id="${escapeHtml(action.id)}">Update</button>` : ''}
+                                ${config.can_delete ? `<button type="button" class="rtc-btn rtc-btn--small rtc-btn--danger" data-rtc-action="action-delete" data-id="${escapeHtml(action.id)}">Remove</button>` : ''}
+                            </div>`
                             : '<span class="rtc-muted">Read-only</span>'
                     }
                 </td>
@@ -478,9 +481,9 @@ export function settingsView(store, config) {
             ? 'Read-only account'
             : 'Preview (not signed in)';
     const accessDetail = config.can_approve
-        ? 'You can register meetings, update action items, and approve meetings.'
+        ? 'You can review and approve meetings. Staff accounts register meetings and update action items.'
         : config.can_register
-          ? 'You can register meetings and update action items. Only an administrator can approve meetings.'
+          ? 'You can register meetings and update action items. An administrator approves meetings.'
           : config.authenticated
             ? 'You can view records, but you cannot add or change them yet. Ask the administrator for staff access.'
             : 'You are viewing a preview. Sign in with a staff account to add or update records.';

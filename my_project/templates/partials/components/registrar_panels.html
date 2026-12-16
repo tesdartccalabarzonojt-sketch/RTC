@@ -1,3 +1,16 @@
+{% if registrar.can_edit %}
+    <div class="edit-strip registrar-edit-strip">
+        <span class="edit-strip__copy">
+            <i class="fas fa-pen-to-square" aria-hidden="true"></i>
+            Update Program Status, Monitoring, and Scholarship data from one workbook or sheet.
+        </span>
+        <a class="edit-strip__btn" href="{{ registrar.edit_url }}">
+            {{ registrar.edit_label }}
+            <i class="fas fa-pen" aria-hidden="true"></i>
+        </a>
+    </div>
+{% endif %}
+
 <section class="panel-grid" aria-label="Programs reports">
     <article class="panel panel--programs">
         <header class="panel__header">
@@ -22,23 +35,6 @@
                 </div>
             {% endfor %}
         </div>
-
-        {% if registrar.program_group.can_edit %}
-            <div class="edit-strip">
-                <span class="edit-strip__copy">
-                    <i class="fas fa-pen-to-square" aria-hidden="true"></i>
-                    {% if registrar.program_group.note %}
-                        {{ registrar.program_group.note }}
-                    {% else %}
-                        All three counts are edited in one workbook.
-                    {% endif %}
-                </span>
-                <a class="edit-strip__btn" href="{{ registrar.program_group.edit_url }}">
-                    Edit
-                    <i class="fas fa-pen" aria-hidden="true"></i>
-                </a>
-            </div>
-        {% endif %}
     </article>
 
     {% for panel in registrar.panels %}
@@ -62,24 +58,14 @@
                 {% endif %}
 
                 <div class="monitor-table-wrap">
-                    {% include "partials/components/monitoring_table.html" with rows=panel.table_preview_rows %}
+                    {% include "partials/components/monitoring_table.html" with rows=panel.table_rows %}
                 </div>
 
-                {% if panel.total_rows > panel.table_preview_rows|length %}
-                    <div class="monitor-more">
-                        <span class="monitor-more__copy">
-                            <i class="fas fa-table-list" aria-hidden="true"></i>
-                            Showing {{ panel.table_preview_rows|length }} of {{ panel.total_rows }} records
-                        </span>
-                        <button
-                            class="monitor-more__btn"
-                            type="button"
-                            data-monitor-open="{{ panel.key }}"
-                        >
-                            View all records
-                            <i class="fas fa-arrows-up-down" aria-hidden="true"></i>
-                        </button>
-                    </div>
+                {% if panel.total_rows %}
+                    <p class="monitor-more__copy">
+                        <i class="fas fa-table-list" aria-hidden="true"></i>
+                        {{ panel.total_rows }} record{{ panel.total_rows|pluralize }}
+                    </p>
                 {% endif %}
 
 
@@ -90,18 +76,7 @@
                 </div>
             {% endif %}
 
-            {% if panel.can_edit %}
-                <div class="edit-strip">
-                    <span class="edit-strip__copy">
-                        <i class="fas fa-pen-to-square" aria-hidden="true"></i>
-                        {% if panel.note %}{{ panel.note }}{% else %}You can edit this dataset.{% endif %}
-                    </span>
-                    <a class="edit-strip__btn" href="{{ panel.edit_url }}">
-                        Edit
-                        <i class="fas fa-pen" aria-hidden="true"></i>
-                    </a>
-                </div>
-            {% elif not panel.public_preview %}
+            {% if not panel.can_edit and not panel.public_preview %}
                 <div class="restricted">
                     <span class="restricted__icon">
                         <i class="fas fa-lock" aria-hidden="true"></i>
@@ -125,36 +100,3 @@
     {% endfor %}
 </section>
 
-{% for panel in registrar.panels %}
-    {% if panel.columns and panel.total_rows > panel.preview_rows|length %}
-        <dialog
-            class="monitor-dialog"
-            data-monitor-dialog="{{ panel.key }}"
-            aria-labelledby="monitor-dialog-title-{{ panel.key }}"
-        >
-            <div class="monitor-dialog__panel">
-                <header class="monitor-dialog__header">
-                    <div class="monitor-dialog__heading">
-                        <span class="monitor-dialog__eyebrow">{{ panel.meta }}</span>
-                        <h2 class="monitor-dialog__title" id="monitor-dialog-title-{{ panel.key }}">
-                            {{ panel.title }}
-                        </h2>
-                        <span class="monitor-dialog__count">{{ panel.total_rows }} records</span>
-                    </div>
-                    <button
-                        class="monitor-dialog__close"
-                        type="button"
-                        data-monitor-close
-                        aria-label="Close full records"
-                    >
-                        <i class="fas fa-xmark" aria-hidden="true"></i>
-                    </button>
-                </header>
-
-                <div class="monitor-dialog__body">
-                    {% include "partials/components/monitoring_table.html" with rows=panel.table_rows %}
-                </div>
-            </div>
-        </dialog>
-    {% endif %}
-{% endfor %}

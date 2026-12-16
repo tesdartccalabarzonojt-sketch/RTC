@@ -105,12 +105,55 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 14px;
+    flex-wrap: wrap;
+}
+
+.rtc-detail__heading {
+    min-width: 0;
 }
 
 .rtc-detail__meta {
+    display: block;
+    margin-top: 4px;
     font-size: 0.78rem;
     line-height: 1.5;
     color: var(--ink-muted);
+}
+
+.rtc-detail__badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.rtc-detail__summary {
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(65, 105, 225, 0.14);
+    background: linear-gradient(180deg, var(--paper-soft), var(--white));
+}
+
+.rtc-detail__eyebrow {
+    margin: 0 0 6px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+
+.rtc-detail__purpose {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: var(--ink-strong);
+}
+
+.rtc-detail__status-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
 }
 
 .rtc-detail-tabs {

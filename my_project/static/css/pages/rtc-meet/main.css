@@ -15,3 +15,16 @@
 @import './forms.css';
 @import './modal.css';
 @import './responsive.css';
+
+
+.rtc-btn--danger {
+    color: #b42318;
+    border-color: rgba(180, 35, 24, 0.28);
+    background: #fff5f4;
+}
+
+.rtc-btn--danger:hover,
+.rtc-btn--danger:focus-visible {
+    background: #ffeceb;
+    border-color: rgba(180, 35, 24, 0.42);
+}

@@ -17,15 +17,58 @@ export function formatDate(value) {
         return '—';
     }
 
-    const date = new Date(`${value}T00:00:00`);
+    const raw = String(value);
+    const date = raw.includes('T') ? new Date(raw) : new Date(`${raw}T00:00:00`);
     if (Number.isNaN(date.getTime())) {
-        return escapeHtml(value);
+        return escapeHtml(raw);
     }
 
     return date.toLocaleDateString('en-PH', {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
+    });
+}
+
+export function formatDateTime(value) {
+    if (!value) {
+        return '—';
+    }
+
+    const date = new Date(String(value));
+    if (Number.isNaN(date.getTime())) {
+        return formatDate(value);
+    }
+
+    return date.toLocaleString('en-PH', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    });
+}
+
+export function formatTime(value) {
+    if (!value) {
+        return '';
+    }
+
+    const raw = String(value).trim();
+    const match = raw.match(/^(\d{1,2}):(\d{2})/);
+    if (!match) {
+        return raw;
+    }
+
+    const date = new Date();
+    date.setHours(Number(match[1]), Number(match[2]), 0, 0);
+    if (Number.isNaN(date.getTime())) {
+        return raw;
+    }
+
+    return date.toLocaleTimeString('en-PH', {
+        hour: 'numeric',
+        minute: '2-digit',
     });
 }
 

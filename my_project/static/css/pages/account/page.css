@@ -384,3 +384,10 @@
     .workbook-sheet-remove-form { width: 100%; }
     .workbook-sheet-select, .workbook-sheet-select select { width: 100%; min-width: 0; }
 }
+
+.auth-submit--small {
+  padding: 8px 12px;
+  font-size: 12px;
+  gap: 6px;
+}
+

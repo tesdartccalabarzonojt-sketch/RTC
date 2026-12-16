@@ -1,9 +1,9 @@
 """RTC-MEET meeting and action register.
 
 Meetings and their action items live in the database so every signed-in staff
-member sees the same institutional register. Administrators and staff may add
-records; only administrators may approve meetings. Anonymous visitors get a
-read-only preview of the same records.
+member sees the same institutional register. Staff accounts register meetings
+and update action items; only administrators may approve meetings. Anonymous
+visitors get a read-only preview of the same records.
 """
 
 from datetime import date
@@ -130,11 +130,14 @@ def build_config(request):
     """Return the role-aware page configuration for the browser."""
     user = request.user
     login_path = reverse('login')
+    is_admin = permissions.is_admin(user)
+    can_register = permissions.can_register_meetings(user)
     return {
         'authenticated': bool(getattr(user, 'is_authenticated', False)),
         'role': permissions.role_label(user),
-        'can_register': permissions.can_register_meetings(user),
-        'can_approve': permissions.is_admin(user),
+        'can_register': can_register,
+        'can_approve': is_admin,
+        'can_delete': can_register or is_admin,
         'login_url': f'{login_path}?next={request.path}',
         'api_url': reverse('rtc_meet_api'),
         'meeting_types': MEETING_TYPES,
@@ -172,40 +175,106 @@ def _next_reference(model, prefix, year):
     return f'{scope}{highest + 1:03d}'
 
 
-def create_meeting(user, payload):
-    """Register a meeting; it always starts awaiting administrator approval."""
+def _clean_items(value, fields):
+    if not isinstance(value, list):
+        return []
+    cleaned = []
+    for item in value[:50]:
+        if isinstance(item, str):
+            text = item.strip()
+            if text:
+                cleaned.append({fields[0]: text[:500]})
+            continue
+        if not isinstance(item, dict):
+            continue
+        row = {}
+        for name, limit in fields:
+            text = str(item.get(name, '') or '').strip()
+            if text:
+                row[name] = text[:limit]
+        if row:
+            # ensure a title-like field exists when possible
+            if fields and fields[0][0] not in row:
+                # pick first non-empty
+                first = next(iter(row.values()), '')
+                if first:
+                    row[fields[0][0]] = first
+            cleaned.append(row)
+    return cleaned
+
+
+def _meeting_fields(payload):
     title = _text(payload, 'title', required=True, max_length=200)
     meeting_type = _text(payload, 'type', required=True, max_length=120)
     unit = _text(payload, 'unit', required=True, max_length=160)
     meeting_date = _parse_date(payload.get('date'), 'Meeting date')
-    attendees = payload.get('attendees', 0)
+    raw_attendees = payload.get('attendees', None)
     try:
-        attendees = max(0, int(attendees or 0))
+        attendees = int(raw_attendees)
     except (TypeError, ValueError):
-        attendees = 0
+        raise ValueError('Number of attendees is required.') from None
+    if attendees < 0:
+        raise ValueError('Number of attendees must be 0 or greater.')
 
-    reference = _next_reference(Meeting, 'RTC-MEET', meeting_date.year)
-    meeting = Meeting.objects.create(
+    fields = {
+        'title': title,
+        'type': meeting_type,
+        'date': meeting_date,
+        'start': _text(payload, 'start', required=True, max_length=5),
+        'end': _text(payload, 'end', required=True, max_length=5),
+        'venue': _text(payload, 'venue', required=True, max_length=200),
+        'chair': _text(payload, 'chair', required=True, max_length=120),
+        'secretariat': _text(payload, 'secretariat', required=True, max_length=120),
+        'unit': unit,
+        'purpose': _text(payload, 'purpose', required=True),
+        'minutes': _text(payload, 'minutes', required=True),
+        'attendees': attendees,
+    }
+    if 'agenda' in payload:
+        fields['agenda'] = _clean_items(payload.get('agenda') or [], [('title', 500), ('owner', 160), ('time', 40)])
+        if not fields['agenda']:
+            raise ValueError('At least one agenda/discussion item is required.')
+    if 'agreements' in payload:
+        fields['agreements'] = _clean_items(payload.get('agreements') or [], [('title', 500), ('decision', 500), ('owner', 160), ('due', 20), ('status', 60)])
+        if not fields['agreements']:
+            raise ValueError('At least one agreement/decision is required.')
+    return fields
+
+
+def create_meeting(user, payload):
+    """Register a meeting; it always starts awaiting administrator approval."""
+    fields = _meeting_fields(payload)
+    reference = _next_reference(Meeting, 'RTC-MEET', fields['date'].year)
+    Meeting.objects.create(
         reference=reference,
-        title=title,
-        type=meeting_type,
-        date=meeting_date,
-        start=_text(payload, 'start', max_length=5),
-        end=_text(payload, 'end', max_length=5),
-        venue=_text(payload, 'venue', max_length=200),
-        chair=_text(payload, 'chair', max_length=120),
-        secretariat=_text(payload, 'secretariat', max_length=120),
-        unit=unit,
-        purpose=_text(payload, 'purpose'),
         status='Conducted',
         approval='For Approval',
-        minutes=_text(payload, 'minutes'),
-        attendees=attendees,
-        agenda=payload.get('agenda') or [],
-        agreements=payload.get('agreements') or [],
         created_by=user,
+        **fields,
     )
     return reference
+
+
+def update_meeting(user, reference, payload):
+    """Update a registered meeting's details; staff only (enforced by the view)."""
+    meeting = Meeting.objects.filter(reference=str(reference or '')).first()
+    if meeting is None:
+        raise ValueError('Meeting not found.')
+    fields = _meeting_fields(payload)
+    for key, value in fields.items():
+        setattr(meeting, key, value)
+    meeting.save()
+    return meeting.reference
+
+
+def delete_meeting(user, reference):
+    """Delete a registered meeting; staff only (enforced by the view)."""
+    meeting = Meeting.objects.filter(reference=str(reference or '')).first()
+    if meeting is None:
+        raise ValueError('Meeting not found.')
+    meeting_ref = meeting.reference
+    meeting.delete()  # cascades to action items
+    return meeting_ref
 
 
 def approve_meeting(user, reference):
@@ -218,6 +287,21 @@ def approve_meeting(user, reference):
         meeting.approval = 'Approved'
         meeting.approved_by = user
         meeting.approved_at = timezone.now()
+        meeting.save(update_fields=['approval', 'approved_by', 'approved_at', 'updated_at'])
+
+    return meeting.reference
+
+
+def unapprove_meeting(user, reference):
+    """Return a meeting to For Approval; administrators only (enforced by the view)."""
+    meeting = Meeting.objects.filter(reference=str(reference or '')).first()
+    if meeting is None:
+        raise ValueError('Meeting not found.')
+
+    if meeting.approval != 'For Approval':
+        meeting.approval = 'For Approval'
+        meeting.approved_by = None
+        meeting.approved_at = None
         meeting.save(update_fields=['approval', 'approved_by', 'approved_at', 'updated_at'])
 
     return meeting.reference
@@ -289,3 +373,13 @@ def update_action(user, reference, payload):
         ],
     )
     return action.reference
+
+
+def delete_action(user, reference):
+    """Delete an action item; staff or administrator (enforced by the view)."""
+    action = ActionItem.objects.filter(reference=str(reference or '')).first()
+    if action is None:
+        raise ValueError('Action item not found.')
+    action_ref = action.reference
+    action.delete()
+    return action_ref

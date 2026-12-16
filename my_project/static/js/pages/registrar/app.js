@@ -6,7 +6,6 @@ import { AccessDialog } from '../../ui/AccessDialog.js';
 import { AccountMenu } from '../../ui/AccountMenu.js';
 import { DatasetTriggers } from '../../ui/DatasetTriggers.js';
 import { DockActions } from '../../ui/DockActions.js';
-import { MonitorDialog } from '../../ui/MonitorDialog.js';
 import { NotificationView } from '../../ui/NotificationView.js';
 import { SheetAutoRefresh } from '../../ui/SheetAutoRefresh.js';
 
@@ -47,11 +46,6 @@ export function createRegistrar({ root = document, container = document.body } =
             new DatasetTriggers({
                 triggers: selectAll('[data-dataset-title]', root),
                 dialog,
-            }).start();
-
-            new MonitorDialog({
-                triggers: selectAll('[data-monitor-open]', root),
-                root,
             }).start();
 
             new DockActions({

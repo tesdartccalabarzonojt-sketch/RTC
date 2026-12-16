@@ -26,12 +26,12 @@
                         <div class="utpras-summary-stat__top">
                             <span class="utpras-summary-stat__label">{{ stat.label }}</span>
                             <span class="utpras-summary-stat__icon" aria-hidden="true">
-                                <i class="fas {% if stat.key == 'total' %}fa-layer-group{% elif stat.key == 'wtr' or stat.key == 'mcc' %}fa-circle-check{% elif stat.key == 'ntr' or stat.key == 'rpl' %}fa-file-circle-check{% else %}fa-chart-simple{% endif %}"></i>
+                                <i class="fas {% if stat.key == 'total' %}fa-layer-group{% elif stat.key == 'wtr' or stat.key == 'mcc' %}fa-circle-check{% elif stat.key == 'ntr' or stat.key == 'rpl' %}fa-file-circle-check{% elif stat.key == 'industry-sectors' %}fa-industry{% else %}fa-chart-simple{% endif %}"></i>
                             </span>
                         </div>
                         <strong class="utpras-summary-stat__value">{{ stat.value }}</strong>
                         <span class="utpras-summary-stat__hint">
-                            {% if stat.key == 'total' %}Overall records{% elif stat.key == 'wtr' %}With training regulation{% elif stat.key == 'ntr' %}No training regulation{% elif stat.key == 'mcc' %}MCC records{% elif stat.key == 'rpl' %}RPL records{% else %}Summary{% endif %}
+                            {% if stat.key == 'total' %}Overall records{% elif stat.key == 'wtr' %}With training regulation{% elif stat.key == 'ntr' %}No training regulation{% elif stat.key == 'mcc' %}MCC records{% elif stat.key == 'rpl' %}RPL records{% elif stat.key == 'industry-sectors' %}Total industry sectors{% else %}Summary{% endif %}
                         </span>
                     </div>
                 {% endfor %}

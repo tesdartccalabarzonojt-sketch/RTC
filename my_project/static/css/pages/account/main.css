@@ -345,13 +345,53 @@ body.page-account {
     color: var(--danger);
 }
 
+.account-alerts {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0 0 18px;
+}
+
 .auth-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
     padding: 11px 14px;
     border-radius: 10px;
     border: 1px solid rgba(180, 35, 52, 0.24);
     background: var(--danger-soft);
     color: var(--danger);
     font-size: 0.8rem;
+    line-height: 1.55;
+}
+
+.auth-alert i {
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.auth-alert--success {
+    border-color: rgba(31, 122, 77, 0.24);
+    background: rgba(31, 122, 77, 0.08);
+    color: #1f6b46;
+}
+
+.auth-alert--warning {
+    border-color: rgba(181, 122, 20, 0.28);
+    background: rgba(245, 158, 11, 0.1);
+    color: #8a5a00;
+}
+
+.auth-alert--error {
+    border-color: rgba(180, 35, 52, 0.24);
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+.auth-alert--info {
+    border-color: rgba(37, 85, 185, 0.22);
+    background: rgba(37, 85, 185, 0.08);
+    color: var(--royal-700);
 }
 
 .auth-submit {

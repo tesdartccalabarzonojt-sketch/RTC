@@ -222,3 +222,7 @@ a.client-item {
     border-color: var(--royal-500);
     color: var(--white);
 }
+
+.special-clients-edit-strip {
+    margin-bottom: 18px;
+}

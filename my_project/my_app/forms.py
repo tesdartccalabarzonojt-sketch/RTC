@@ -260,11 +260,11 @@ class DatasetWorkbookForm(forms.Form):
 
 
 class MultiDatasetWorkbookForm(forms.Form):
-    """Uploads one workbook for several tabular datasets.
+    """Uploads one workbook for several datasets.
 
     A single workbook may hold one worksheet per dataset. Every accessible
-    dataset reads the worksheet whose headers match it; the upload is rejected
-    as a whole when one dataset has no readable rows.
+    dataset reads the worksheet whose headers/labels match it; the upload is
+    rejected as a whole when one dataset cannot be read.
     """
 
     workbook = forms.FileField(
@@ -307,25 +307,51 @@ class MultiDatasetWorkbookForm(forms.Form):
         for meta in self.datasets:
             buffer = BytesIO(data)
             try:
-                sheet_name = excel.choose_sheet(
-                    buffer,
-                    meta['columns'],
-                    preferred=[
-                        meta.get('key', ''),
-                        meta.get('label', ''),
-                        meta.get('office', ''),
-                    ],
-                )
-                buffer.seek(0)
-                rows = excel.read_rows(
-                    buffer,
-                    meta['columns'],
-                    sheet_name=sheet_name or None,
-                )
-                if not rows:
-                    raise ValueError(
-                        'no data rows were found below its header row.'
+                if meta.get('columns'):
+                    sheet_name = excel.choose_sheet(
+                        buffer,
+                        meta['columns'],
+                        preferred=[
+                            meta.get('key', ''),
+                            meta.get('label', ''),
+                            meta.get('office', ''),
+                        ],
                     )
+                    buffer.seek(0)
+                    rows = excel.read_rows(
+                        buffer,
+                        meta['columns'],
+                        sheet_name=sheet_name or None,
+                    )
+                    if not rows:
+                        raise ValueError(
+                            'no data rows were found below its header row.'
+                        )
+                    self.parsed[(meta['office'], meta['key'])] = {
+                        'rows': rows,
+                        'sheet': sheet_name,
+                    }
+                elif meta.get('fields'):
+                    buffer.seek(0)
+                    rows = excel.read_fields(
+                        buffer,
+                        meta['fields'],
+                        fallback=meta.get('field_values'),
+                        sheet_name=None,
+                    )
+                    self.parsed[(meta['office'], meta['key'])] = {
+                        'rows': rows,
+                        'sheet': '',
+                    }
+                else:
+                    buffer.seek(0)
+                    value = excel.read_value(buffer)
+                    if not value:
+                        raise ValueError('no readable value was found.')
+                    self.parsed[(meta['office'], meta['key'])] = {
+                        'value': value,
+                        'sheet': '',
+                    }
             except ValueError as error:
                 raise forms.ValidationError(
                     f'{meta["label"]}: {error}'
@@ -334,10 +360,6 @@ class MultiDatasetWorkbookForm(forms.Form):
                 raise forms.ValidationError(
                     'That file could not be read as an Excel workbook.'
                 ) from None
-            self.parsed[(meta['office'], meta['key'])] = {
-                'rows': rows,
-                'sheet': sheet_name,
-            }
 
         upload.seek(0)
         return upload

@@ -64,6 +64,6 @@ def can_manage_staff(user):
 
 
 def can_register_meetings(user):
-    """Administrators and staff accounts may record RTC-MEET entries."""
-    return is_admin(user) or is_staff(user)
+    """Staff accounts may record RTC-MEET entries; administrators approve them."""
+    return is_staff(user)
 

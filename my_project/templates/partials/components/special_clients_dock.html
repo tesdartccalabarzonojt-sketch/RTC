@@ -1,14 +1,19 @@
 <nav class="page-dock" aria-label="Special Clients navigation">
-    <a class="dock-item" href="{% url 'home' %}">
+    <a class="dock-item dock-item--nav" href="{% url 'home' %}">
         <span class="dock-icon"><i class="fas fa-house" aria-hidden="true"></i></span>
         <span class="dock-label">Home</span>
     </a>
-    <a class="dock-item" href="{% url 'home' %}">
+    <a class="dock-item dock-item--nav" href="{% url 'home' %}">
         <span class="dock-icon"><i class="fas fa-compass" aria-hidden="true"></i></span>
         <span class="dock-label">Explore</span>
     </a>
+    <span class="dock-divider" aria-hidden="true"></span>
     <a class="dock-item" href="{% url 'registrar' %}">
         <span class="dock-icon"><i class="fas fa-table-columns" aria-hidden="true"></i></span>
         <span class="dock-label">Programs</span>
+    </a>
+    <a class="dock-item is-active" href="{% url 'special_clients' %}" aria-current="page">
+        <span class="dock-icon"><i class="fas fa-user-shield" aria-hidden="true"></i></span>
+        <span class="dock-label">Special Clients</span>
     </a>
 </nav>

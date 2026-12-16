@@ -20,7 +20,7 @@
                 <span class="auth-eyebrow">Compliance Audit</span>
                 <h1 class="auth-title" id="edit-title">Assessment &amp; UTPRAS datasets</h1>
                 <p class="auth-lead">
-                    Both audit tabs update from one uploaded workbook or one Google Sheet link. Keep the Assessment and UTPRAS data on separate worksheets: each dataset reads the worksheet whose headers match it.
+                    Connect one Google Sheet for both audit tabs. Keep the Assessment and UTPRAS data on separate worksheets: each dataset reads the worksheet whose headers match it.
                 </p>
 
                 <div class="editor-sheet{% if sheet_form.sheet_url.value %} editor-sheet--linked{% endif %}">
@@ -92,43 +92,7 @@
                     {% endif %}
                 </div>
 
-                <form class="auth-form editor-form" method="post" action="" enctype="multipart/form-data">
-                    {% csrf_token %}
-                    <input type="hidden" name="next" value="{{ next }}">
 
-                    <div class="editor-form__head">
-                        <h2 class="editor-form__title">Upload one workbook for both tabs</h2>
-                        <p class="editor-form__text">Choose the saved <code>.xlsx</code> file with an Assessment worksheet and a UTPRAS worksheet. Both audit datasets are replaced together.</p>
-                    </div>
-
-                    {% if upload_form.non_field_errors %}
-                        <div class="auth-alert" role="alert">{{ upload_form.non_field_errors }}</div>
-                    {% endif %}
-
-                    <div class="auth-field">
-                        <label for="{{ upload_form.workbook.id_for_label }}">{{ upload_form.workbook.label }}</label>
-                        {{ upload_form.workbook }}
-                        <span class="auth-help">Accepted format: <code>.xlsx</code> (max 10 MB).</span>
-                        {{ upload_form.workbook.errors }}
-                    </div>
-
-                    <div class="auth-field">
-                        <label for="{{ upload_form.note.id_for_label }}">{{ upload_form.note.label }} <span class="field-optional">(optional)</span></label>
-                        {{ upload_form.note }}
-                        {{ upload_form.note.errors }}
-                    </div>
-
-                    <div class="form-actions">
-                        <a class="auth-back" href="{{ back_url }}">
-                            <i class="fas fa-arrow-left" aria-hidden="true"></i>
-                            Cancel
-                        </a>
-                        <button class="auth-submit" type="submit">
-                            Upload workbook
-                            <i class="fas fa-upload" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </form>
 
                 {% if pairs.0.entry.workbook or pairs.1.entry.workbook or pairs.0.entry.rows or pairs.1.entry.rows %}
                     <details class="editor-more">

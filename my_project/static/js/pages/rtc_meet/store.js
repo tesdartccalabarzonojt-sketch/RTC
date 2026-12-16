@@ -61,8 +61,20 @@ export class RtcMeetStore {
         return this.#post('meeting-create', payload);
     }
 
+    updateMeeting(reference, payload) {
+        return this.#post('meeting-update', { reference, ...payload });
+    }
+
+    deleteMeeting(reference) {
+        return this.#post('meeting-delete', { reference });
+    }
+
     approveMeeting(reference) {
         return this.#post('meeting-approve', { reference });
+    }
+
+    unapproveMeeting(reference) {
+        return this.#post('meeting-unapprove', { reference });
     }
 
     addAction(payload) {
@@ -71,6 +83,10 @@ export class RtcMeetStore {
 
     updateAction(reference, changes) {
         return this.#post('action-update', { reference, ...changes });
+    }
+
+    deleteAction(reference) {
+        return this.#post('action-delete', { reference });
     }
 
     async #post(action, payload) {

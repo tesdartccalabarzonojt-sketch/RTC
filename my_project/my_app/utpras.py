@@ -67,6 +67,7 @@ UTPRAS = {
                 {'label': 'Total Registered Programs', 'key': 'total', 'value': '?'},
                 {'label': 'WTR Programs', 'key': 'wtr', 'value': '?'},
                 {'label': 'NTR Programs', 'key': 'ntr', 'value': '?'},
+                {'label': 'Industry Sectors', 'key': 'industry-sectors', 'value': '?'},
             ],
         },
         'mcc-rpl': {

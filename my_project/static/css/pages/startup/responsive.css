@@ -40,18 +40,30 @@
         font-size: 0.95rem;
     }
 
-    .hero-highlights {
-        gap: 8px;
-        margin-top: 22px;
+    .hero-services {
+        margin-top: 24px;
+        padding-top: 20px;
     }
 
-    .hero-highlights li {
-        padding: 7px 12px 7px 8px;
-        font-size: 0.76rem;
+    .hero-highlights {
+        gap: 10px;
+    }
+
+    .hero-highlights__item {
+        padding: 9px 14px 9px 9px;
+    }
+
+    .hero-highlights__icon {
+        width: 34px;
+        height: 34px;
+    }
+
+    .hero-highlights__text {
+        font-size: 0.8rem;
     }
 
     .hero-copy {
-        padding: 22px 20px;
+        padding: 24px 20px;
         border-radius: 22px;
     }
 

@@ -72,10 +72,10 @@ export function meetingTableMarkup(meetings) {
                     <span class="rtc-table__primary">${escapeHtml(meeting.type)}</span>
                     <span class="rtc-table__sub">${escapeHtml(meeting.unit)}</span>
                 </td>
-                <td>${Number(meeting.attendees) || 0}</td>
+                <td class="rtc-table__cell--center">${Number(meeting.attendees) || 0}</td>
                 <td>${minutesCell(meeting.minutes)}</td>
                 <td>${statusPill(meeting.approval || 'Draft')}</td>
-                <td>
+                <td class="rtc-table__cell--actions">
                     <button type="button" class="rtc-btn rtc-btn--small" data-rtc-action="meeting-view" data-id="${escapeHtml(meeting.id)}">View</button>
                 </td>
             </tr>`,
@@ -178,10 +178,10 @@ export function actionTableMarkup(actions, config) {
 function statusRows(actions) {
     const count = (status) => actions.filter((action) => action.status === status).length;
     return [
-        { label: 'Completed', value: count('Completed'), tone: 'done' },
-        { label: 'Ongoing', value: count('Ongoing'), tone: 'amber' },
-        { label: 'Not Started', value: count('Not Started'), tone: '' },
-        { label: 'Delayed', value: count('Delayed'), tone: 'late' },
+        { label: 'Completed', value: count('Completed'), tone: 'done', icon: 'fa-circle-check' },
+        { label: 'Ongoing', value: count('Ongoing'), tone: 'active', icon: 'fa-spinner' },
+        { label: 'Not Started', value: count('Not Started'), tone: 'idle', icon: 'fa-clock' },
+        { label: 'Delayed', value: count('Delayed'), tone: 'late', icon: 'fa-triangle-exclamation' },
     ];
 }
 
@@ -204,48 +204,70 @@ export function dashboardView(store, config) {
             label: 'Meetings recorded',
             value: meetings.length,
             foot: 'Across all meeting categories',
-            tone: '',
+            icon: 'fa-calendar-days',
+            tone: 'rtc-metric--blue',
         },
         {
             label: 'Action items',
             value: totalActions,
             foot: 'Commitments generated from meetings',
-            tone: '',
+            icon: 'fa-list-check',
+            tone: 'rtc-metric--indigo',
         },
         {
             label: 'Completed actions',
             value: completed,
             foot: `${totalActions ? Math.round((completed / totalActions) * 100) : 0}% of recorded actions`,
-            tone: '',
+            icon: 'fa-circle-check',
+            tone: 'rtc-metric--green',
         },
         {
             label: 'Delayed / overdue',
             value: delayed,
             foot: 'Require follow-up or intervention',
-            tone: 'rtc-metric--attention',
+            icon: 'fa-triangle-exclamation',
+            tone: delayed > 0 ? 'rtc-metric--danger is-alert' : 'rtc-metric--danger',
         },
     ]
         .map(
             (metric, index) => `
             <article class="rtc-metric ${metric.tone}" style="animation-delay: ${index * 60}ms;">
-                <span class="rtc-metric__label">${escapeHtml(metric.label)}</span>
-                <strong class="rtc-metric__value">${metric.value}</strong>
-                <span class="rtc-metric__foot">${escapeHtml(metric.foot)}</span>
+                <div class="rtc-metric__top">
+                    <span class="rtc-metric__icon" aria-hidden="true">
+                        <i class="fas ${metric.icon}"></i>
+                    </span>
+                    <span class="rtc-metric__label">${escapeHtml(metric.label)}</span>
+                </div>
+                <div class="rtc-metric__body">
+                    <strong class="rtc-metric__value">${metric.value}</strong>
+                    <span class="rtc-metric__foot">${escapeHtml(metric.foot)}</span>
+                </div>
+                <span class="rtc-metric__glow" aria-hidden="true"></span>
             </article>`,
         )
         .join('');
 
     const bars = statusRows(actions)
-        .map(
-            (row) => `
-            <div class="rtc-bar-row">
-                <span class="rtc-bar-row__label">${escapeHtml(row.label)}</span>
-                <span class="rtc-bar" aria-hidden="true">
-                    <span class="rtc-bar__fill${row.tone ? ` rtc-bar__fill--${row.tone}` : ''}" style="width: ${barWidth(row.value, totalActions)}%;"></span>
-                </span>
-                <span class="rtc-bar-row__value">${row.value}</span>
-            </div>`,
-        )
+        .map((row) => {
+            const percent = totalActions ? Math.round((row.value / totalActions) * 100) : 0;
+            const width = row.value > 0 ? barWidth(row.value, totalActions) : 0;
+            return `
+            <div class="rtc-status-row rtc-status-row--${row.tone}">
+                <div class="rtc-status-row__main">
+                    <span class="rtc-status-row__label">
+                        <span class="rtc-status-row__icon" aria-hidden="true"><i class="fas ${row.icon}"></i></span>
+                        <span class="rtc-status-row__name">${escapeHtml(row.label)}</span>
+                    </span>
+                    <span class="rtc-status-row__meta">
+                        <strong class="rtc-status-row__value">${row.value}</strong>
+                        <span class="rtc-status-row__percent">${percent}%</span>
+                    </span>
+                </div>
+                <div class="rtc-status-row__track" aria-hidden="true">
+                    <span class="rtc-status-row__fill" style="width: ${width}%;"></span>
+                </div>
+            </div>`;
+        })
         .join('');
 
     const attentionMarkup = pendingMeetings.length
@@ -400,28 +422,79 @@ export function reportsView(store, config) {
     });
 
     const typeBars = [...byType.entries()]
+        .map(([type, value]) => {
+            const percent = totalMeetings ? Math.round((value / totalMeetings) * 100) : 0;
+            const width = value > 0 ? barWidth(value, totalMeetings) : 0;
+            return `
+            <div class="rtc-status-row rtc-status-row--type">
+                <div class="rtc-status-row__main">
+                    <span class="rtc-status-row__label">
+                        <span class="rtc-status-row__icon" aria-hidden="true"><i class="fas fa-layer-group"></i></span>
+                        <span class="rtc-status-row__name">${escapeHtml(type)}</span>
+                    </span>
+                    <span class="rtc-status-row__meta">
+                        <strong class="rtc-status-row__value">${value}</strong>
+                        <span class="rtc-status-row__percent">${percent}%</span>
+                    </span>
+                </div>
+                <div class="rtc-status-row__track" aria-hidden="true">
+                    <span class="rtc-status-row__fill" style="width: ${width}%;"></span>
+                </div>
+            </div>`;
+        })
+        .join('');
+
+    const summary = config.action_statuses.map((status) => {
+        const count = actions.filter((action) => action.status === status).length;
+        return `
+        <div class="rtc-summary-row">
+            <div class="rtc-summary-row__status">${statusPill(status)}</div>
+            <div class="rtc-summary-row__value">
+                <strong>${count}</strong>
+                <span>action item${count === 1 ? '' : 's'}</span>
+            </div>
+        </div>`;
+    }).join('');
+
+    const indicators = [
+        {
+            icon: 'fa-circle-check',
+            label: 'Minutes approved',
+            value: `${meetings.filter((meeting) => meeting.approval === 'Approved').length} / ${totalMeetings}`,
+            tone: '',
+        },
+        {
+            icon: 'fa-link',
+            label: 'Meetings with minutes link',
+            value: `${meetings.filter((meeting) => meeting.minutes).length} / ${totalMeetings}`,
+            tone: '',
+        },
+        {
+            icon: 'fa-chart-line',
+            label: 'Action completion rate',
+            value: `${completionRate}%`,
+            tone: completionRate > 0 ? 'is-good' : '',
+        },
+        {
+            icon: 'fa-flag',
+            label: 'High-priority open actions',
+            value: String(openHighPriority),
+            tone: openHighPriority > 0 ? 'is-alert' : '',
+        },
+    ];
+
+    const indicatorMarkup = indicators
         .map(
-            ([type, value]) => `
-            <div class="rtc-bar-row">
-                <span class="rtc-bar-row__label">${escapeHtml(type)}</span>
-                <span class="rtc-bar" aria-hidden="true">
-                    <span class="rtc-bar__fill" style="width: ${barWidth(value, totalMeetings)}%;"></span>
-                </span>
-                <span class="rtc-bar-row__value">${value}</span>
+            (item) => `
+            <div class="rtc-kpi ${item.tone}">
+                <span class="rtc-kpi__icon" aria-hidden="true"><i class="fas ${item.icon}"></i></span>
+                <div class="rtc-kpi__body">
+                    <small class="rtc-kpi__label">${escapeHtml(item.label)}</small>
+                    <strong class="rtc-kpi__value">${escapeHtml(item.value)}</strong>
+                </div>
             </div>`,
         )
         .join('');
-
-    const summary = config.action_statuses.map(
-        (status) => `
-        <div class="rtc-notice">
-            <div class="rtc-notice__body" style="flex: 1;">
-                <span class="rtc-notice__title">${escapeHtml(status)}</span>
-                <span class="rtc-notice__meta">${actions.filter((action) => action.status === status).length} action item(s)</span>
-            </div>
-            ${statusPill(status)}
-        </div>`,
-    ).join('');
 
     return `
         ${headingMarkup({
@@ -433,42 +506,33 @@ export function reportsView(store, config) {
         <div class="rtc-grid rtc-grid--even">
             <article class="rtc-panel">
                 <div class="rtc-panel__head">
-                    <h3 class="rtc-panel__title">Meetings by type</h3>
+                    <div>
+                        <h3 class="rtc-panel__title">Meetings by type</h3>
+                        <p class="rtc-panel__sub">Distribution of recorded meetings by category.</p>
+                    </div>
                     <span class="rtc-panel__hint">${totalMeetings} total</span>
                 </div>
                 <div class="rtc-bars">${typeBars || '<div class="rtc-empty">No data.</div>'}</div>
             </article>
             <article class="rtc-panel">
                 <div class="rtc-panel__head">
-                    <h3 class="rtc-panel__title">Action implementation summary</h3>
+                    <div>
+                        <h3 class="rtc-panel__title">Action implementation summary</h3>
+                        <p class="rtc-panel__sub">Current status of recorded action items.</p>
+                    </div>
                     <span class="rtc-panel__hint">${completionRate}% complete</span>
                 </div>
-                <div class="rtc-notice-list">${summary}</div>
+                <div class="rtc-summary-list">${summary}</div>
             </article>
         </div>
         <article class="rtc-panel">
             <div class="rtc-panel__head">
-                <h3 class="rtc-panel__title">Governance indicators</h3>
-            </div>
-            <p class="rtc-panel__note">Use these measures for monthly or quarterly management review. Figures below are computed from the current records.</p>
-            <div class="rtc-kv-grid">
-                <div class="rtc-kv">
-                    <small>Minutes approved</small>
-                    <b>${meetings.filter((meeting) => meeting.approval === 'Approved').length} / ${totalMeetings}</b>
-                </div>
-                <div class="rtc-kv">
-                    <small>Meetings with minutes link</small>
-                    <b>${meetings.filter((meeting) => meeting.minutes).length} / ${totalMeetings}</b>
-                </div>
-                <div class="rtc-kv">
-                    <small>Action completion rate</small>
-                    <b>${completionRate}%</b>
-                </div>
-                <div class="rtc-kv">
-                    <small>High-priority open actions</small>
-                    <b>${openHighPriority}</b>
+                <div>
+                    <h3 class="rtc-panel__title">Governance indicators</h3>
+                    <p class="rtc-panel__sub">Use these measures for monthly or quarterly management review. Figures below are computed from the current records.</p>
                 </div>
             </div>
+            <div class="rtc-kpi-grid">${indicatorMarkup}</div>
         </article>`;
 }
 

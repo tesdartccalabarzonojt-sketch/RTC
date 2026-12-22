@@ -956,7 +956,20 @@ def utpras(request, tab=None):
 
         chart_total = 0
 
-        palette = ['#4169e1', '#5b8def', '#2f55c8', '#7ea3f2', '#1f3f99', '#89b5ff', '#3557b8', '#6a93ea', '#274aab', '#9ac0ff', '#4b73d6', '#b2cfff']
+        palette = [
+            '#3b6fd4',
+            '#e05252',
+            '#2da86a',
+            '#f0a032',
+            '#7b5ea7',
+            '#1ea9c1',
+            '#e07b54',
+            '#4b9be8',
+            '#8c6b4f',
+            '#d45d8a',
+            '#5a8f3e',
+            '#6c7a89',
+        ]
 
         for row in sector_rows:
 

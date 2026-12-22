@@ -15,7 +15,11 @@
     }
 
     .action-card {
-        max-width: 520px;
+        max-width: 560px;
+    }
+
+    .hero-highlights {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
@@ -38,6 +42,7 @@
 
     .hero-lead {
         font-size: 0.95rem;
+        max-width: none;
     }
 
     .hero-services {
@@ -46,20 +51,16 @@
     }
 
     .hero-highlights {
-        gap: 10px;
+        grid-template-columns: 1fr;
+        gap: 12px;
     }
 
     .hero-highlights__item {
-        padding: 9px 14px 9px 9px;
+        padding: 18px 16px 16px;
     }
 
-    .hero-highlights__icon {
-        width: 34px;
-        height: 34px;
-    }
-
-    .hero-highlights__text {
-        font-size: 0.8rem;
+    .hero-highlights__meta {
+        max-width: none;
     }
 
     .hero-copy {
@@ -70,6 +71,7 @@
     .action-card {
         padding: 24px 20px;
         border-radius: 22px;
+        max-width: none;
     }
 
     .action-btn {
@@ -78,8 +80,8 @@
     }
 
     .action-btn__icon {
-        width: 40px;
-        height: 40px;
+        width: 42px;
+        height: 42px;
     }
 
     .site-footer {
@@ -97,5 +99,10 @@
 @media (max-width: 400px) {
     .action-btn__title {
         letter-spacing: 0.1em;
+    }
+
+    .hero-highlights__icon {
+        width: 44px;
+        height: 44px;
     }
 }

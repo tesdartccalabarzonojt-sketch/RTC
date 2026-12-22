@@ -23,16 +23,16 @@
             <div class="utpras-summary-card__stats">
                 {% for stat in active_view.stats %}
                     <div class="utpras-summary-stat utpras-summary-stat--{{ stat.key|default:'stat' }}">
-                        <div class="utpras-summary-stat__top">
+                        <span class="utpras-summary-stat__icon" aria-hidden="true">
+                            <i class="fas {% if stat.key == 'total' %}fa-layer-group{% elif stat.key == 'wtr' or stat.key == 'mcc' %}fa-circle-check{% elif stat.key == 'ntr' or stat.key == 'rpl' %}fa-file-circle-check{% elif stat.key == 'industry-sectors' %}fa-industry{% else %}fa-chart-simple{% endif %}"></i>
+                        </span>
+                        <div class="utpras-summary-stat__body">
+                            <strong class="utpras-summary-stat__value">{{ stat.value }}</strong>
                             <span class="utpras-summary-stat__label">{{ stat.label }}</span>
-                            <span class="utpras-summary-stat__icon" aria-hidden="true">
-                                <i class="fas {% if stat.key == 'total' %}fa-layer-group{% elif stat.key == 'wtr' or stat.key == 'mcc' %}fa-circle-check{% elif stat.key == 'ntr' or stat.key == 'rpl' %}fa-file-circle-check{% elif stat.key == 'industry-sectors' %}fa-industry{% else %}fa-chart-simple{% endif %}"></i>
+                            <span class="utpras-summary-stat__hint">
+                                {% if stat.key == 'total' %}Overall records{% elif stat.key == 'wtr' %}With training regulation{% elif stat.key == 'ntr' %}No training regulation{% elif stat.key == 'mcc' %}MCC records{% elif stat.key == 'rpl' %}RPL records{% elif stat.key == 'industry-sectors' %}Total industry sectors{% else %}Summary{% endif %}
                             </span>
                         </div>
-                        <strong class="utpras-summary-stat__value">{{ stat.value }}</strong>
-                        <span class="utpras-summary-stat__hint">
-                            {% if stat.key == 'total' %}Overall records{% elif stat.key == 'wtr' %}With training regulation{% elif stat.key == 'ntr' %}No training regulation{% elif stat.key == 'mcc' %}MCC records{% elif stat.key == 'rpl' %}RPL records{% elif stat.key == 'industry-sectors' %}Total industry sectors{% else %}Summary{% endif %}
-                        </span>
                     </div>
                 {% endfor %}
             </div>
@@ -126,7 +126,7 @@
                                     <table class="audit-table">
                                         <thead><tr>{% for column in active_view.dataset.columns %}<th scope="col" title="{{ column.help }}">{{ column.label }}</th>{% endfor %}</tr></thead>
                                         <tbody>
-                                            {% for row in active_view.dataset.table_preview_rows %}
+                                            {% for row in active_view.dataset.table_rows %}
                                                 <tr>{% for cell in row %}<td>{{ cell.value }}</td>{% endfor %}</tr>
                                             {% empty %}
                                                 <tr><td class="audit-table__empty" colspan="{{ active_view.dataset.columns|length }}">No records uploaded yet.</td></tr>
@@ -134,8 +134,8 @@
                                         </tbody>
                                     </table>
                                 </div>
-                                {% if active_view.dataset.total_rows > active_view.dataset.table_preview_rows|length %}
-                                    <p class="audit-card__note">Showing {{ active_view.dataset.table_preview_rows|length }} of {{ active_view.dataset.total_rows }} records.</p>
+                                {% if active_view.dataset.total_rows > 10 %}
+                                    <p class="audit-card__note">Showing all {{ active_view.dataset.total_rows }} records. Scroll to view more.</p>
                                 {% endif %}
 
                                 <div class="utpras-programs-card__status">
@@ -281,12 +281,12 @@
                 <article class="utpras-summary-card utpras-summary-card--diploma" aria-label="Registered diploma summary">
                     <div class="utpras-summary-card__stats utpras-summary-card__stats--single">
                         <div class="utpras-summary-stat utpras-summary-stat--total">
-                            <div class="utpras-summary-stat__top">
+                            <span class="utpras-summary-stat__icon" aria-hidden="true"><i class="fas fa-graduation-cap"></i></span>
+                            <div class="utpras-summary-stat__body">
+                                <strong class="utpras-summary-stat__value">{{ active_view.count.value|default:"0" }}</strong>
                                 <span class="utpras-summary-stat__label">{{ active_view.count.title }}</span>
-                                <span class="utpras-summary-stat__icon" aria-hidden="true"><i class="fas fa-graduation-cap"></i></span>
+                                <span class="utpras-summary-stat__hint">{{ active_view.count.unit|capfirst }} registered in UTPRAS</span>
                             </div>
-                            <strong class="utpras-summary-stat__value">{{ active_view.count.value|default:"0" }}</strong>
-                            <span class="utpras-summary-stat__hint">{{ active_view.count.unit|capfirst }} registered in UTPRAS</span>
                         </div>
                     </div>
                     <div class="utpras-diploma-chart">

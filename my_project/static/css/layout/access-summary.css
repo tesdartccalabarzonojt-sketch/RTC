@@ -5,8 +5,8 @@
     gap: 16px;
     padding: 20px 22px;
     border-radius: 18px;
-    border: 1px solid var(--line);
-    background: var(--white);
+    border: 2px solid #f4c542;
+    background: linear-gradient(180deg, var(--paper) 0%, var(--white) 100%);
     color: var(--ink);
     box-shadow: var(--shadow-card);
     overflow: hidden;

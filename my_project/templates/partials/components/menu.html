@@ -18,7 +18,10 @@
                     <span class="menu-icon">
                         <i class="fas {{ module.icon }}" aria-hidden="true"></i>
                     </span>
-                    <span class="menu-status">{% if module.route %}Open{% else %}Soon{% endif %}</span>
+                    <span class="menu-status menu-status--{% if module.route %}open{% else %}soon{% endif %}">
+                        <span class="menu-status__dot" aria-hidden="true"></span>
+                        {% if module.route %}Open{% else %}Soon{% endif %}
+                    </span>
                 </span>
                 <span class="menu-copy">
                     <span class="menu-label">{{ module.label }}</span>
@@ -27,7 +30,7 @@
                 <span class="menu-item__foot">
                     <span class="menu-action">{% if module.route %}Open module{% else %}Coming soon{% endif %}</span>
                     <span class="menu-arrow" aria-hidden="true">
-                        <i class="fas fa-arrow-right"></i>
+                        <i class="fas {% if module.route %}fa-arrow-right{% else %}fa-clock{% endif %}"></i>
                     </span>
                 </span>
             </a>

@@ -105,6 +105,26 @@
     color: var(--white);
 }
 
+.intro-badge--preview {
+    gap: 9px;
+    padding: 8px 14px;
+    border: 1px solid #d8a900;
+    background: #fff4bf;
+    color: #5c4300;
+    box-shadow: none;
+}
+
+.intro-badge--preview i {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: #f4d35e;
+    color: #6a4f00;
+    font-size: 0.62rem;
+}
+
 .intro-text {
     margin-top: 16px;
     max-width: 56ch;
